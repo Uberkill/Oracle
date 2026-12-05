@@ -48,4 +48,24 @@ assert.equal(genericCost.withinBudget, false);
 assert.ok(generateRfq({ ...spec, rfqLanguage: "ms" }, genericCost).includes("sebut harga"));
 assert.ok(generateRfq({ ...spec, rfqLanguage: "id" }, genericCost).includes("Permintaan Penawaran"));
 
+// Edge case: dimension-aware scaling + zero/partial dimension safety
+const largePrint = calculateLandedCost({
+  ...spec,
+  category: "print_book",
+  dimensionsMm: { w: 420, h: 594, d: 2 },
+});
+const smallPrint = calculateLandedCost({
+  ...spec,
+  category: "print_book",
+  dimensionsMm: { w: 148, h: 210, d: 1 },
+});
+assert.ok(largePrint.selected.landedUnitSgd > smallPrint.selected.landedUnitSgd);
+
+const zeroDimCost = calculateLandedCost({
+  ...spec,
+  category: "print_book",
+  dimensionsMm: { w: 0, h: 210, d: 0 },
+});
+assert.equal(zeroDimCost.selected.landedUnitSgd, smallPrint.selected.landedUnitSgd);
+
 console.log("cost-engine.test.js passed");

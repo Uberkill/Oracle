@@ -275,9 +275,11 @@ function drawPackagingCanvas() {
 
   const scaleMode = el("artScaleSelect")?.value || "standard";
   const targetBox = scaleMode === "large" ? 245 : scaleMode === "compact" ? 130 : 185;
+  const isBottle = inferShapeFromSpec(state.spec) === "bottle";
+  const maxW = isBottle ? Math.min(targetBox, canvas.width * 0.46) : targetBox;
 
   if (state.artImg) {
-    const scale = Math.min(targetBox / state.artImg.width, targetBox / state.artImg.height);
+    const scale = Math.min(maxW / state.artImg.width, targetBox / state.artImg.height);
     const w = state.artImg.width * scale;
     const h = state.artImg.height * scale;
     ctx.drawImage(state.artImg, (canvas.width - w) / 2, (canvas.height - h) / 2 - 10, w, h);
@@ -872,21 +874,68 @@ el("copyRfqBtn").addEventListener("click", async () => {
   }
 });
 
-el("downloadSvgBtn").addEventListener("click", () => {
-  const d = state.spec?.dimensionsMm || { w: 60, h: 60, d: 20 };
-  const label = state.creatorName.trim() ? `${state.creatorName.trim()} — ` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
-  <rect x="20" y="20" width="280" height="200" fill="none" stroke="#111" stroke-width="2"/>
-  <rect x="60" y="50" width="200" height="140" fill="none" stroke="#dc2626" stroke-dasharray="6 4" stroke-width="1.5"/>
-  <text x="160" y="125" font-family="sans-serif" font-size="12" text-anchor="middle">${label}${d.w} x ${d.h} x ${d.d} mm Dieline</text>
+function escapeXml(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function buildDielineSvg(shape, spec, creatorName) {
+  const d = spec?.dimensionsMm || { w: 60, h: 60, d: 20 };
+  const prefix = creatorName?.trim() ? `${escapeXml(creatorName.trim())} — ` : "";
+  const title = escapeXml(spec?.productName || "Oracle Merch");
+
+  if (shape === "bottle") {
+    const wrapMm = Math.round(Math.PI * Math.min(d.w || 75, d.d || 75));
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="240" viewBox="0 0 420 240">
+  <rect x="20" y="30" width="350" height="170" fill="none" stroke="#18181b" stroke-width="2"/>
+  <rect x="370" y="30" width="26" height="170" fill="none" stroke="#18181b" stroke-dasharray="4 3" stroke-width="1.5"/>
+  <rect x="36" y="46" width="318" height="138" fill="none" stroke="#dc2626" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="195" y="110" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${prefix}${title} Cylindrical Wrap</text>
+  <text x="195" y="130" font-family="sans-serif" font-size="11" text-anchor="middle">Wrap: ${wrapMm} x ${d.h} mm (+ 10mm seam overlap)</text>
 </svg>`;
+  }
+
+  if (shape === "pin") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280" viewBox="0 0 280 280">
+  <circle cx="140" cy="140" r="108" fill="none" stroke="#18181b" stroke-width="2"/>
+  <circle cx="140" cy="140" r="92" fill="none" stroke="#dc2626" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <circle cx="140" cy="64" r="5" fill="none" stroke="#18181b" stroke-width="1.5"/>
+  <text x="140" y="138" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${prefix}${title}</text>
+  <text x="140" y="156" font-family="sans-serif" font-size="11" text-anchor="middle">${d.w} x ${d.h} x ${d.d} mm Cut + Bleed</text>
+</svg>`;
+  }
+
+  if (shape === "box") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="280" viewBox="0 0 440 280">
+  <path d="M90 20 H180 V70 H410 V210 H180 V260 H90 V210 H30 V70 H90 Z" fill="none" stroke="#18181b" stroke-width="2"/>
+  <path d="M25 85 L30 70 M25 195 L30 210 M90 70 H410 M90 210 H410 M180 70 V210 M270 70 V210 M360 70 V210" fill="none" stroke="#dc2626" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="225" y="138" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">${prefix}${title} Carton Net</text>
+  <text x="225" y="156" font-family="sans-serif" font-size="10" text-anchor="middle">${d.w} x ${d.h} x ${d.d} mm (Solid=Cut, Dashed=Crease)</text>
+</svg>`;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
+  <rect x="20" y="20" width="280" height="200" fill="none" stroke="#18181b" stroke-width="2"/>
+  <rect x="36" y="36" width="248" height="168" fill="none" stroke="#dc2626" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="160" y="116" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${prefix}${title}</text>
+  <text x="160" y="134" font-family="sans-serif" font-size="11" text-anchor="middle">${d.w} x ${d.h} x ${d.d} mm Trim + Bleed</text>
+</svg>`;
+}
+
+el("downloadSvgBtn").addEventListener("click", () => {
+  const shape = inferShapeFromSpec(state.spec);
+  const svg = buildDielineSvg(shape, state.spec, state.creatorName);
   const blobUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   const a = document.createElement("a");
   a.href = blobUrl;
-  a.download = "oracle-dieline.svg";
+  a.download = `oracle-${shape}-dieline.svg`;
   a.click();
   playSfx("pop");
-  mascot.update("celebrate", "SVG Dieline downloaded!");
+  mascot.update("celebrate", `Exported ${shape} SVG dieline!`);
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 });
 

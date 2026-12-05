@@ -6,6 +6,7 @@ export const PRESETS = {
     toolingSgd: 95,
     weightGrams: 28,
     minThicknessMm: 3,
+    refVolMm3: 55 * 65 * 3,
     isEstimateGeneral: false,
   },
   print_book: {
@@ -15,6 +16,7 @@ export const PRESETS = {
     toolingSgd: 40,
     weightGrams: 65,
     minThicknessMm: 1,
+    refVolMm3: 148 * 210 * 1,
     isEstimateGeneral: false,
   },
   boxed_merch: {
@@ -24,6 +26,7 @@ export const PRESETS = {
     toolingSgd: 160,
     weightGrams: 320,
     minThicknessMm: 2,
+    refVolMm3: 80 * 220 * 80,
     isEstimateGeneral: false,
   },
   generic: {
@@ -33,6 +36,7 @@ export const PRESETS = {
     toolingSgd: 120,
     weightGrams: 180,
     minThicknessMm: 2,
+    refVolMm3: 100 * 120 * 80,
     isEstimateGeneral: true,
   },
 };
@@ -127,11 +131,17 @@ export function calculateCostForQty(spec, qty) {
   const finishSpec = FINISH_SPECS[spec.finish] ?? FINISH_SPECS.matte;
   const finishMultiplier = finishSpec.costMultiplier;
 
+  const d = spec?.dimensionsMm;
+  const rawVol = Number(d?.w) * Number(d?.h) * Number(d?.d);
+  const refVol = preset.refVolMm3 || 10000;
+  const vol = Number.isFinite(rawVol) && rawVol > 0 ? rawVol : refVol;
+  const sizeFactor = Math.min(1.85, Math.max(0.75, Math.pow(vol / refVol, 0.35)));
+
   // Volume discount reflects standard factory tiering at 300/500/1000 units.
   const volumeDiscount = qty >= 1000 ? 0.72 : qty >= 500 ? 0.82 : qty >= 300 ? 0.9 : 1.0;
-  const unitMaterialSgd = preset.baseUnitSgd * finishMultiplier * volumeDiscount;
+  const unitMaterialSgd = preset.baseUnitSgd * finishMultiplier * sizeFactor * volumeDiscount;
   const setupPerUnitSgd = preset.toolingSgd / qty;
-  const shippingPerUnitSgd = (preset.weightGrams / 1000) * region.shippingPerKgSgd;
+  const shippingPerUnitSgd = ((preset.weightGrams * sizeFactor) / 1000) * region.shippingPerKgSgd;
   const landedUnitSgd = round2(unitMaterialSgd + setupPerUnitSgd + shippingPerUnitSgd);
 
   return {
