@@ -51,7 +51,7 @@ const PRESET_ART_MAP = {
   sticker_pack: { base: "card", art: "froggy", shape: "print" },
   print_book: { base: "card", art: "mountain", shape: "print" },
   boxed_merch: { base: "bottle", art: "pinpuff", shape: "bottle" },
-  tote_bag: { base: "tote", art: "monogram", shape: "box" },
+  tote_bag: { base: "tote", art: "monogram", shape: "tote" },
 };
 
 function getFinishPattern(ctx, kind) {
@@ -105,6 +105,7 @@ function inferShapeFromSpec(spec) {
   if (override !== "auto") return override;
   const label = `${spec?.detectedObject || ""} ${spec?.productName || ""}`.toLowerCase();
   if (/bottle|flask|tumbler|thermos|mug|cup/.test(label)) return "bottle";
+  if (/tote|bag|canvas/.test(label)) return "tote";
   if (spec?.category === "keychain_pin" || /pin|keychain|badge|coin|charm/.test(label)) return "pin";
   if (spec?.category === "print_book" || /print|poster|book|card|sticker/.test(label)) return "print";
   return "box";
@@ -167,6 +168,18 @@ function buildThreeItemGroup(shape, spec, boxTexture) {
   if (shape === "print") {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.8, 0.08), wrapMat);
     group.add(slab);
+    return group;
+  }
+
+  if (shape === "tote") {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.5, 0.36), wrapMat);
+    const strapMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.9 });
+    const leftStrap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 12, 32, Math.PI), strapMat);
+    leftStrap.position.set(0, 0.75, 0.12);
+    const rightStrap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 12, 32, Math.PI), strapMat);
+    rightStrap.position.set(0, 0.75, -0.12);
+    group.add(body, leftStrap, rightStrap);
+    group.position.y = -0.15;
     return group;
   }
 
@@ -602,6 +615,18 @@ async function recalcCost() {
 
 async function runAnalyze(preset = null, targetStage = "design") {
   if (state.inFlight) return;
+  if (preset && PRESET_ART_MAP[preset]) {
+    const artCfg = PRESET_ART_MAP[preset];
+    state.artOffsetX = 0;
+    state.artOffsetY = 0;
+    if (!artCfg.art) state.artImg = null;
+    if (artCfg.base) buildSampleGraphic(artCfg.base, 0);
+    if (artCfg.art) buildSampleGraphic(artCfg.art, 1);
+    if (el("shapeSelect") && artCfg.shape) {
+      el("shapeSelect").value = artCfg.shape;
+      rebuildThreeItem();
+    }
+  }
   state.inFlight = true;
   playSfx("tap");
   el("analyzeBtn").disabled = true;
@@ -1359,22 +1384,19 @@ for (const btn of document.querySelectorAll(".profileBtn")) {
 async function applyStarter(goal, preset) {
   const g = String(goal || "").toLowerCase();
   const cfg = /bottle/i.test(g)
-    ? { shape: "bottle", base: "bottle", art: "mountain", constraints: "500 insulated water bottles with custom wrap, powder coat, SEA" }
+    ? { preset: "boxed_merch", constraints: "500 insulated water bottles with custom wrap, powder coat, SEA" }
     : /pin|keychain/i.test(g)
-      ? { shape: "pin", art: "pinpuff", constraints: "300 indie enamel pins with backing card, matte, SG/MY" }
+      ? { preset: "keychain_pin", constraints: "300 indie enamel pins with backing card, matte, SG/MY" }
       : /print|poster/i.test(g)
-        ? { shape: "print", art: "monogram", constraints: "200 thick 300gsm A5 art prints, gloss, SG/MY" }
+        ? { preset: "print_book", constraints: "200 thick 300gsm A5 art prints, gloss, SG/MY" }
         : /tote|apparel/i.test(g)
-          ? { shape: "box", art: "mountain", constraints: "250 heavyweight canvas tote bags, matte, SEA" }
+          ? { preset: "tote_bag", constraints: "250 heavyweight canvas tote bags, matte, SEA" }
           : /sticker/i.test(g)
-            ? { shape: "print", art: "cat", constraints: "500 waterproof die-cut vinyl sticker packs, gloss" }
-            : { shape: "bottle", base: "bottle", art: "pinpuff", constraints: "300 custom creator water bottles with Pinpuff art" };
+            ? { preset: "sticker_pack", constraints: "500 waterproof die-cut vinyl sticker packs, gloss" }
+            : { preset: preset || "boxed_merch", constraints: "300 custom creator water bottles with Pinpuff art" };
 
   el("constraintsInput").value = cfg.constraints;
-  if (cfg.base) buildSampleGraphic(cfg.base, 0);
-  if (cfg.art) buildSampleGraphic(cfg.art, 1);
-  if (el("shapeSelect")) el("shapeSelect").value = cfg.shape;
-  await runAnalyze(preset, "design");
+  await runAnalyze(cfg.preset, "design");
 }
 
 const onboarding = createOnboarding({

@@ -49,7 +49,22 @@ try {
 
   const demoCheckbox = page.getByLabel("Demo");
   if (!(await demoCheckbox.isChecked())) await demoCheckbox.check();
-  await page.getByRole("button", { name: "Cat Pin" }).click();
+  const demoMatrix = [
+    { btn: "Fox Pin", product: /Forest Fox Enamel Pin/i, shape: "pin", art: /sample-fox\.png/i },
+    { btn: "Froggy Stickers", product: /Froggy Die-Cut Sticker Pack/i, shape: "print", art: /sample-froggy\.png/i },
+    { btn: "Art Print", product: /Indie Risograph Art Print Pack/i, shape: "print", art: /sample-mountain\.png/i },
+    { btn: "Boxed Bottle", product: /Creator Edition Insulated Bottle/i, shape: "bottle", art: /sample-pinpuff\.png/i },
+    { btn: "Canvas Tote", product: /Heavyweight Creator Canvas Tote/i, shape: "tote", art: /sample-monogram\.png/i },
+    { btn: "Cat Pin", product: /Cat Mascot Enamel Pin/i, shape: "pin", art: /sample-cat\.png/i },
+  ];
+  for (const d of demoMatrix) {
+    await page.getByRole("button", { name: "1. Idea" }).click();
+    await page.getByRole("button", { name: d.btn, exact: true }).click();
+    await page.getByRole("heading", { name: "Design & Packaging" }).waitFor({ state: "visible" });
+    await page.locator("#activeProductPill").getByText(d.product).waitFor({ state: "visible" });
+    assert.strictEqual(await page.locator("#shapeSelect").inputValue(), d.shape, `${d.btn} should set 3D shape ${d.shape}`);
+    assert.match((await page.locator("#artMetaLine").textContent()) || "", d.art);
+  }
 
   // Stage 2: Verify 3D WebGL canvas + controls + transition to Stage 3
   await page.getByRole("heading", { name: "Design & Packaging" }).waitFor({ state: "visible" });
