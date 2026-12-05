@@ -493,8 +493,8 @@ function applyArtworkSlot(slotIdx, img, label) {
   el("clearArtBtn").classList.remove("hidden");
   el("artMetaLine").textContent = state.images
     .filter(Boolean)
-    .map((item, i) => `Img ${i + 1}: ${item.label} (${item.dims})`)
-    .join(" | ");
+    .map((item, i) => `${i === 0 ? "Base" : "Overlay"}: ${item.label}`)
+    .join("  +  ");
   playSfx("pop");
   drawPackagingCanvas();
 }

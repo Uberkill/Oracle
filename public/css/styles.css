@@ -10,6 +10,15 @@
 body {
   background-color: var(--bg-cream);
   color: var(--ink);
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.studio-img-outline {
+  outline: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 p {
