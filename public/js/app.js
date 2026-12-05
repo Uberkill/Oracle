@@ -1,4 +1,4 @@
-import { createMascotController } from "/js/mascot.js?v=5";
+import { createMascotController } from "/js/mascot.js?v=6";
 import { createOnboarding } from "/js/onboarding.js?v=8";
 import {
   PRESET_ART_MAP,
@@ -443,7 +443,7 @@ async function runAnalyze(preset = null, targetStage = "design") {
   }, 320);
 
   el("statusLine").textContent = "Generating specification...";
-  mascot.update("building", "Pinpuff is building your spec...");
+  mascot.update("building", "Merch Oracle is building your spec...");
   try {
     const isDemo = el("demoToggle").checked || Boolean(preset);
     const headers = { "Content-Type": "application/json" };
@@ -789,7 +789,7 @@ el("micBtn").addEventListener("click", async () => {
     recorder.start(250);
     el("micBtn").textContent = "Stop Recording";
     el("micStatus").textContent = speechRec ? "Listening & dictating..." : "Listening...";
-    mascot.update("listening", "Pinpuff is listening...");
+    mascot.update("listening", "Merch Oracle is listening...");
   } catch {
     if (speechRec) {
       try { speechRec.stop(); } catch {}
@@ -1119,7 +1119,7 @@ async function applyStarter(goal, preset) {
           ? { preset: "tote_bag", constraints: "250 heavyweight canvas tote bags, matte, SEA" }
           : /sticker/i.test(g)
             ? { preset: "sticker_pack", constraints: "500 waterproof die-cut vinyl sticker packs, gloss" }
-            : { preset: preset || "boxed_merch", constraints: "300 custom creator water bottles with Pinpuff art" };
+            : { preset: preset || "boxed_merch", constraints: "300 custom creator water bottles with Merch Oracle art" };
 
   el("constraintsInput").value = cfg.constraints;
   await runAnalyze(cfg.preset, "design");

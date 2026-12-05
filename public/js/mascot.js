@@ -164,7 +164,7 @@ export function renderPinpuffSvg({ size = 80, mood = "idle", accentHex = "#7CE8B
   const expr = EXPRESSIONS[mood] || EXPRESSIONS.idle;
   const bobClass = mood === "building" || mood === "listening" || mood === "celebrate" ? "pinpuff-bob" : "pinpuff-idle";
 
-  return `<svg width="${size}" height="${size}" viewBox="0 0 96 96" class="pinpuff-svg ${bobClass}" xmlns="http://www.w3.org/2000/svg" aria-label="Pinpuff mascot">
+  return `<svg width="${size}" height="${size}" viewBox="0 0 96 96" class="pinpuff-svg ${bobClass}" xmlns="http://www.w3.org/2000/svg" aria-label="Merch Oracle mascot">
     ${expr.extra}
     <line x1="48" y1="12" x2="48" y2="22" stroke="#18181b" stroke-width="3.5" stroke-linecap="round"/>
     <circle cx="48" cy="11" r="6" fill="${accentHex}" stroke="#18181b" stroke-width="3"/>
@@ -198,7 +198,7 @@ export function createMascotController(el, { onInteract } = {}) {
   const roamer = document.createElement("div");
   roamer.id = "pinpuffRoamer";
   roamer.className = "pinpuff-roamer";
-  roamer.innerHTML = `<button type="button" class="pinpuff-roamer-btn" aria-label="Tap roaming Pinpuff" title="Tap Pinpuff!">
+  roamer.innerHTML = `<button type="button" class="pinpuff-roamer-btn" aria-label="Tap or drag Merch Oracle" title="Tap or drag Merch Oracle!">
     <span id="pinpuffRoamBubble" class="pinpuff-bubble hidden"></span>
     <span id="pinpuffRoamSvg"></span>
   </button>`;
@@ -341,6 +341,13 @@ export function createMascotController(el, { onInteract } = {}) {
     requestAnimationFrame(stepRoam);
   }
 
+  const onboardOverlay = el("onboardingOverlay");
+  if (onboardOverlay && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => applyRoamerTransform()).observe(onboardOverlay, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  }
   window.addEventListener("resize", applyRoamerTransform);
   update("idle", "Ready to turn your idea into factory specs.");
   applyRoamerTransform();
