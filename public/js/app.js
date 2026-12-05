@@ -39,9 +39,47 @@ if (urlParams.get("demo") === "1") el("demoToggle").checked = true;
 
 let threeCtx = null;
 let autoRotate = true;
+let artLoadSeq = 0;
+const finishPatternCache = {};
 const MIN_CAM_DIST = 2.0;
 const MAX_CAM_DIST = 7.0;
 const DEFAULT_CAM_POS = [2.4, 1.9, 3.1];
+
+const PRESET_ART_MAP = {
+  keychain_pin: { base: "pin_blank", art: "cat", shape: "pin" },
+  fox_pin: { base: "pin_blank", art: "fox", shape: "pin" },
+  sticker_pack: { base: "card", art: "froggy", shape: "print" },
+  print_book: { base: "card", art: "mountain", shape: "print" },
+  boxed_merch: { base: "bottle", art: "pinpuff", shape: "bottle" },
+  tote_bag: { base: "tote", art: "monogram", shape: "box" },
+};
+
+function getFinishPattern(ctx, kind) {
+  if (kind !== "kraft" && kind !== "powder_coat") return null;
+  if (finishPatternCache[kind]) return finishPatternCache[kind];
+  const tile = document.createElement("canvas");
+  tile.width = 64;
+  tile.height = 64;
+  const tctx = tile.getContext("2d");
+  let seed = kind === "kraft" ? 1337 : 4242;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  if (kind === "kraft") {
+    for (let i = 0; i < 110; i++) {
+      tctx.fillStyle = rand() > 0.5 ? "rgba(120,72,28,0.12)" : "rgba(255,244,224,0.14)";
+      tctx.fillRect(rand() * 64, rand() * 64, 2 + rand() * 5, 1);
+    }
+  } else {
+    for (let i = 0; i < 180; i++) {
+      tctx.fillStyle = rand() > 0.5 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
+      tctx.fillRect(rand() * 64, rand() * 64, 1.5, 1.5);
+    }
+  }
+  finishPatternCache[kind] = ctx.createPattern(tile, "repeat");
+  return finishPatternCache[kind];
+}
 
 function isLightHex(hex) {
   const clean = String(hex || "").replace("#", "");
@@ -74,16 +112,30 @@ function inferShapeFromSpec(spec) {
 
 function buildThreeItemGroup(shape, spec, boxTexture) {
   const finish = spec?.finish || el("finishSelect")?.value || "matte";
-  const roughness = finish === "gloss" ? 0.16 : finish === "kraft" ? 0.92 : finish === "powder_coat" ? 0.78 : 0.62;
-  const metalness = finish === "gloss" ? 0.2 : finish === "powder_coat" ? 0.12 : 0.04;
-  const wrapMat = new THREE.MeshStandardMaterial({ map: boxTexture, roughness, metalness });
+  const roughness = finish === "gloss" ? 0.14 : finish === "kraft" ? 0.94 : finish === "powder_coat" ? 0.82 : 0.65;
+  const metalness = finish === "gloss" ? 0.18 : finish === "powder_coat" ? 0.14 : 0.03;
+  const clearcoat = finish === "gloss" ? 0.95 : finish === "matte" ? 0.12 : 0.0;
+  const clearcoatRoughness = finish === "gloss" ? 0.08 : 0.72;
+  const wrapMat = new THREE.MeshPhysicalMaterial({
+    map: boxTexture,
+    roughness,
+    metalness,
+    clearcoat,
+    clearcoatRoughness,
+  });
   const group = new THREE.Group();
 
   if (shape === "bottle") {
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 1.65, 48), wrapMat);
     const shoulder = new THREE.Mesh(
       new THREE.CylinderGeometry(0.32, 0.56, 0.24, 48),
-      new THREE.MeshStandardMaterial({ color: spec?.boxColorHex || "#1E4D3B", roughness, metalness })
+      new THREE.MeshPhysicalMaterial({
+        color: spec?.boxColorHex || "#1E4D3B",
+        roughness,
+        metalness,
+        clearcoat,
+        clearcoatRoughness,
+      })
     );
     shoulder.position.y = 0.945;
     const collar = new THREE.Mesh(
@@ -260,22 +312,18 @@ function drawPackagingCanvas() {
   const canvas = el("packCanvas");
   const ctx = canvas.getContext("2d");
   const color = state.spec?.boxColorHex || el("colorPicker").value || "#1E4D3B";
+  const finish = state.spec?.finish || el("finishSelect")?.value || "matte";
   const lightBg = isLightHex(color);
   const inkColor = lightBg ? "#18181B" : "#FFFFFF";
-  const frameColor = lightBg ? "rgba(24,24,27,0.28)" : "rgba(255,255,255,0.32)";
 
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.strokeStyle = frameColor;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
-  ctx.save();
-  ctx.setLineDash([6, 4]);
-  ctx.strokeStyle = lightBg ? "rgba(220,38,38,0.55)" : "rgba(255,227,115,0.7)";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(26, 26, canvas.width - 52, canvas.height - 52);
-  ctx.restore();
+  const pattern = getFinishPattern(ctx, finish);
+  if (pattern) {
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
 
   const pct = Number(state.artSizePct) || 75;
   const targetBox = Math.round(240 * (pct / 100));
@@ -289,7 +337,7 @@ function drawPackagingCanvas() {
     const w = imgW * scale;
     const h = imgH * scale;
     const drawX = (canvas.width - w) / 2 + (state.artOffsetX || 0);
-    const drawY = (canvas.height - h) / 2 - 10 + (state.artOffsetY || 0);
+    const drawY = (canvas.height - h) / 2 + (state.artOffsetY || 0);
     ctx.drawImage(state.artImg, drawX, drawY, w, h);
   } else {
     ctx.fillStyle = inkColor;
@@ -298,17 +346,32 @@ function drawPackagingCanvas() {
     ctx.fillText(state.spec?.productName || "Creator Artwork", canvas.width / 2, canvas.height / 2);
   }
 
-  ctx.fillStyle = inkColor;
-  ctx.font = "bold 11px sans-serif";
-  ctx.textAlign = "center";
-  const mat = state.cost?.materialSpec;
-  const finishLabel = mat?.finishLabel || (state.spec?.finish || "matte").toUpperCase();
-  const bleedLabel = mat ? `Bleed ${mat.bleedMm}mm` : "Safe Zone";
-  ctx.fillText(
-    `${finishLabel} · ${bleedLabel}`,
-    canvas.width / 2,
-    canvas.height - 32
-  );
+  const sheen = el("packSheenOverlay");
+  const finishPill = el("packFinishPill");
+  if (sheen) {
+    if (finish === "gloss") {
+      sheen.style.background =
+        "linear-gradient(125deg, rgba(255,255,255,0.0) 25%, rgba(255,255,255,0.34) 45%, rgba(255,255,255,0.05) 56%, rgba(255,255,255,0.0) 100%)";
+    } else if (finish === "matte") {
+      sheen.style.background =
+        "radial-gradient(circle at 35% 30%, rgba(255,255,255,0.12), rgba(0,0,0,0.08))";
+    } else if (finish === "powder_coat") {
+      sheen.style.background =
+        "linear-gradient(160deg, rgba(255,255,255,0.06), rgba(0,0,0,0.1))";
+    } else {
+      sheen.style.background =
+        "radial-gradient(circle at 50% 50%, rgba(217,119,6,0.06), rgba(120,53,15,0.1))";
+    }
+  }
+  if (finishPill) {
+    const finishNames = {
+      matte: "Matte Lamination",
+      gloss: "High-Gloss UV",
+      kraft: "Natural Kraft",
+      powder_coat: "Matte Powder Coat",
+    };
+    finishPill.textContent = finishNames[finish] || "Matte Lamination";
+  }
 
   if (threeCtx?.boxTexture) {
     threeCtx.boxTexture.needsUpdate = true;
@@ -687,10 +750,12 @@ bindImageInput("fileInput2", 1);
 bindImageInput("studioUploadArtInput", 1);
 
 function buildSampleGraphic(kind, slotIdx) {
+  const reqSeq = slotIdx === 1 ? ++artLoadSeq : artLoadSeq;
   const c = document.createElement("canvas");
   c.width = 480;
   c.height = 480;
   const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, 480, 480);
 
   if (kind === "bottle") {
     ctx.fillStyle = "#fffbf2";
@@ -708,8 +773,104 @@ function buildSampleGraphic(kind, slotIdx) {
     ctx.font = "800 22px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("500ML BOTTLE", 240, 270);
+  } else if (kind === "pin_blank") {
+    ctx.fillStyle = "#fffbf2";
+    ctx.fillRect(0, 0, 480, 480);
+    ctx.fillStyle = "#d4af37";
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.arc(240, 240, 156, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(240, 240, 134, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (kind === "tote") {
+    ctx.fillStyle = "#fffbf2";
+    ctx.fillRect(0, 0, 480, 480);
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.arc(240, 145, 58, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = "#e7e5e4";
+    ctx.beginPath();
+    ctx.roundRect(118, 145, 244, 265, 16);
+    ctx.fill();
+    ctx.stroke();
+  } else if (kind === "card") {
+    ctx.fillStyle = "#fffbf2";
+    ctx.fillRect(0, 0, 480, 480);
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.roundRect(115, 68, 250, 344, 14);
+    ctx.fill();
+    ctx.stroke();
+  } else if (kind === "fox") {
+    ctx.fillStyle = "#fb923c";
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(120, 195);
+    ctx.lineTo(136, 86);
+    ctx.lineTo(208, 152);
+    ctx.lineTo(272, 152);
+    ctx.lineTo(344, 86);
+    ctx.lineTo(360, 195);
+    ctx.lineTo(340, 315);
+    ctx.lineTo(240, 380);
+    ctx.lineTo(140, 315);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff7ed";
+    ctx.beginPath();
+    ctx.moveTo(148, 260);
+    ctx.lineTo(240, 372);
+    ctx.lineTo(332, 260);
+    ctx.lineTo(278, 286);
+    ctx.lineTo(240, 258);
+    ctx.lineTo(202, 286);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#18181b";
+    ctx.beginPath();
+    ctx.arc(196, 224, 14, 0, Math.PI * 2);
+    ctx.arc(284, 224, 14, 0, Math.PI * 2);
+    ctx.arc(240, 302, 14, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === "froggy") {
+    ctx.fillStyle = "#4ade80";
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.arc(170, 155, 48, 0, Math.PI * 2);
+    ctx.arc(310, 155, 48, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(240, 265, 148, 110, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(170, 155, 22, 0, Math.PI * 2);
+    ctx.arc(310, 155, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#18181b";
+    ctx.beginPath();
+    ctx.arc(170, 155, 10, 0, Math.PI * 2);
+    ctx.arc(310, 155, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(240, 275, 46, 0.2, Math.PI - 0.2);
+    ctx.stroke();
   } else if (kind === "mountain") {
-    ctx.clearRect(0, 0, 480, 480);
     ctx.fillStyle = "#ff9f89";
     ctx.strokeStyle = "#18181b";
     ctx.lineWidth = 12;
@@ -728,7 +889,6 @@ function buildSampleGraphic(kind, slotIdx) {
     ctx.fill();
     ctx.stroke();
   } else if (kind === "cat") {
-    ctx.clearRect(0, 0, 480, 480);
     ctx.fillStyle = "#ff9f89";
     ctx.strokeStyle = "#18181b";
     ctx.lineWidth = 12;
@@ -752,7 +912,6 @@ function buildSampleGraphic(kind, slotIdx) {
     ctx.arc(240, 280, 18, 0.15, Math.PI - 0.15);
     ctx.stroke();
   } else if (kind === "monogram") {
-    ctx.clearRect(0, 0, 480, 480);
     ctx.fillStyle = "#7ce8b5";
     ctx.strokeStyle = "#18181b";
     ctx.lineWidth = 16;
@@ -765,7 +924,6 @@ function buildSampleGraphic(kind, slotIdx) {
     ctx.textAlign = "center";
     ctx.fillText("ORCL", 240, 275);
   } else {
-    ctx.clearRect(0, 0, 480, 480);
     ctx.fillStyle = "#ffe373";
     ctx.strokeStyle = "#18181b";
     ctx.lineWidth = 14;
@@ -786,11 +944,16 @@ function buildSampleGraphic(kind, slotIdx) {
   }
 
   const img = new Image();
-  img.onload = () => applyArtworkSlot(slotIdx, img, `sample-${kind}.png`);
+  img.onload = () => {
+    if (slotIdx === 1 && reqSeq !== artLoadSeq) return;
+    applyArtworkSlot(slotIdx, img, `sample-${kind}.png`);
+  };
   img.src = c.toDataURL("image/png");
 }
 
-el("sampleArtBtn").addEventListener("click", () => buildSampleGraphic("bottle", 0));
+for (const btn of document.querySelectorAll(".sampleBaseBtn")) {
+  btn.addEventListener("click", () => buildSampleGraphic(btn.dataset.sampleBase, 0));
+}
 for (const btn of document.querySelectorAll(".sampleOverlayBtn")) {
   btn.addEventListener("click", () => buildSampleGraphic(btn.dataset.sampleArt, 1));
 }
@@ -903,14 +1066,56 @@ el("micBtn").addEventListener("click", async () => {
 });
 
 for (const btn of document.querySelectorAll(".presetBtn")) {
-  btn.addEventListener("click", () => runAnalyze(btn.dataset.preset, "design"));
-}
-for (const chip of document.querySelectorAll(".chipBtn")) {
-  chip.addEventListener("click", () => {
-    playSfx("tap");
-    el("constraintsInput").value = chip.dataset.text;
+  btn.addEventListener("click", () => {
+    const preset = btn.dataset.preset;
+    const artCfg = PRESET_ART_MAP[preset];
+    if (artCfg) {
+      if (artCfg.base) buildSampleGraphic(artCfg.base, 0);
+      if (artCfg.art) buildSampleGraphic(artCfg.art, 1);
+      if (el("shapeSelect") && artCfg.shape) {
+        el("shapeSelect").value = artCfg.shape;
+        rebuildThreeItem();
+      }
+    }
+    runAnalyze(preset, "design");
   });
 }
+
+function toggleTwistText(twist, active) {
+  const input = el("constraintsInput");
+  const parts = input.value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .filter((s) => s.toLowerCase() !== twist.toLowerCase());
+  if (active) parts.push(twist);
+  input.value = parts.join(", ");
+}
+
+for (const btn of document.querySelectorAll(".twistBtn")) {
+  btn.addEventListener("click", () => {
+    playSfx("tap");
+    const next = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", String(next));
+    btn.classList.toggle("bg-[#ffe373]", next);
+    btn.classList.toggle("bg-white", !next);
+    toggleTwistText(btn.dataset.twist, next);
+  });
+}
+
+el("surpriseTwistBtn")?.addEventListener("click", () => {
+  playSfx("pop");
+  const btns = [...document.querySelectorAll(".twistBtn")];
+  const inactive = btns.filter((b) => b.getAttribute("aria-pressed") !== "true");
+  const pool = inactive.length ? inactive : btns;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pick) {
+    pick.setAttribute("aria-pressed", "true");
+    pick.classList.add("bg-[#ffe373]");
+    pick.classList.remove("bg-white");
+    toggleTwistText(pick.dataset.twist, true);
+  }
+});
 for (const tab of document.querySelectorAll(".stageTab, .stageJump")) {
   tab.addEventListener("click", () => {
     playSfx("tap");

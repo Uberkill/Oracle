@@ -49,7 +49,7 @@ try {
 
   const demoCheckbox = page.getByLabel("Demo");
   if (!(await demoCheckbox.isChecked())) await demoCheckbox.check();
-  await page.getByRole("button", { name: "Enamel Pin" }).click();
+  await page.getByRole("button", { name: "Cat Pin" }).click();
 
   // Stage 2: Verify 3D WebGL canvas + controls + transition to Stage 3
   await page.getByRole("heading", { name: "Design & Packaging" }).waitFor({ state: "visible" });
@@ -58,8 +58,9 @@ try {
 
   await page.locator("#qtySelect").selectOption("500");
   await page.locator("#finishSelect").selectOption("powder_coat");
+  await page.locator("#packFinishPill").getByText("Matte Powder Coat").waitFor({ state: "visible" });
   await page.locator("#shapeSelect").selectOption("bottle");
-  await page.locator("#stage-design").getByRole("button", { name: "Cat Mascot" }).click();
+  await page.locator("#stage-design").getByRole("button", { name: "Cat", exact: true }).click();
   await page.locator("#studioUploadArtInput").setInputFiles({
     name: "custom-star.svg",
     mimeType: "image/svg+xml",
