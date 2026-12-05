@@ -1,18 +1,43 @@
 const MASCOT_CSS = `
-  .pinpuff-svg { overflow: visible; }
+  .pinpuff-patrol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    animation: pinpuffPatrol 7.5s ease-in-out infinite;
+  }
+  .pinpuff-patrol.is-jumping {
+    animation: pinpuffJump 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pinpuff-svg { overflow: visible; display: block; }
   .pinpuff-eye { transform-origin: center; transform-box: fill-box; }
   @keyframes pinpuffBlink {
     0%, 92%, 100% { transform: scaleY(1); }
     96% { transform: scaleY(0.12); }
   }
-  @keyframes pinpuffBob {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-4px); }
+  @keyframes pinpuffIdleFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-3px) rotate(-2deg); }
   }
+  @keyframes pinpuffBob {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-5px) scale(1.04); }
+  }
+  @keyframes pinpuffPatrol {
+    0%, 100% { transform: translateX(-8px); }
+    50% { transform: translateX(8px); }
+  }
+  @keyframes pinpuffJump {
+    0% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-10px) scale(1.1) rotate(-6deg); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .pinpuff-idle { animation: pinpuffIdleFloat 3.2s ease-in-out infinite; }
   .pinpuff-idle .pinpuff-eye { animation: pinpuffBlink 4.2s ease-in-out infinite; }
   .pinpuff-bob { animation: pinpuffBob 0.55s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
   @media (prefers-reduced-motion: reduce) {
-    .pinpuff-idle .pinpuff-eye, .pinpuff-bob { animation: none !important; }
+    .pinpuff-patrol, .pinpuff-patrol.is-jumping, .pinpuff-idle, .pinpuff-idle .pinpuff-eye, .pinpuff-bob { animation: none !important; }
   }
 `;
 
@@ -64,13 +89,26 @@ export function createMascotController(el) {
     currentMood = mood;
     currentAccent = accentHex || "#7CE8B5";
     const slot = el("mascotStageSlot");
-    if (slot) slot.innerHTML = renderPinpuffSvg({ size: 52, mood: currentMood, accentHex: currentAccent });
+    if (slot) {
+      slot.innerHTML = `<span class="pinpuff-patrol">${renderPinpuffSvg({ size: "100%", mood: currentMood, accentHex: currentAccent })}</span>`;
+    }
     const tipEl = el("mascotTipText");
     if (tipEl && tip) tipEl.textContent = tip;
     const onboardSlot = el("mascotOnboardSlot");
-    if (onboardSlot) onboardSlot.innerHTML = renderPinpuffSvg({ size: 96, mood: currentMood, accentHex: currentAccent });
+    if (onboardSlot) {
+      onboardSlot.innerHTML = renderPinpuffSvg({ size: "100%", mood: currentMood, accentHex: currentAccent });
+    }
+  }
+
+  function jump(tip) {
+    update("celebrate", tip);
+    const patrolEl = el("mascotStageSlot")?.querySelector(".pinpuff-patrol");
+    if (patrolEl) {
+      patrolEl.classList.add("is-jumping");
+      setTimeout(() => patrolEl.classList.remove("is-jumping"), 600);
+    }
   }
 
   update("idle", "Ready to turn your idea into factory specs.");
-  return { update };
+  return { update, jump };
 }

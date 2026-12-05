@@ -13,11 +13,26 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
   let decisionAbort = null;
   let decisionSeq = 0;
   let recommendedPreset = null;
+  let ttsAbort = null;
+  let ttsAudio = null;
+  let ttsObjectUrl = null;
 
   function stopLyrics() {
     if (lyricsTimer) {
       clearInterval(lyricsTimer);
       lyricsTimer = null;
+    }
+    if (ttsAbort) {
+      ttsAbort.abort();
+      ttsAbort = null;
+    }
+    if (ttsAudio) {
+      try { ttsAudio.pause(); } catch {}
+      ttsAudio = null;
+    }
+    if (ttsObjectUrl) {
+      URL.revokeObjectURL(ttsObjectUrl);
+      ttsObjectUrl = null;
     }
     if (window.speechSynthesis) {
       try { window.speechSynthesis.cancel(); } catch {}
@@ -36,15 +51,26 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     ).join("");
   }
 
-  function playLyrics() {
-    stopLyrics();
-    playSfx("tap");
+  function pickNaturalVoice() {
+    if (!window.speechSynthesis?.getVoices) return null;
+    const voices = window.speechSynthesis.getVoices();
+    return (
+      voices.find((v) => /natural|aria|jenny|samantha|google us english|google uk/i.test(v.name)) ||
+      voices.find((v) => v.lang?.startsWith("en") && !/robot|espeak/i.test(v.name)) ||
+      null
+    );
+  }
+
+  function playFallbackSpeech(transcript) {
     let idx = 0;
     renderLyricTokens(0);
     if (window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
       try {
-        const utter = new SpeechSynthesisUtterance(LYRIC_WORDS.join(" "));
-        utter.rate = 1.05;
+        const utter = new SpeechSynthesisUtterance(transcript);
+        const preferred = pickNaturalVoice();
+        if (preferred) utter.voice = preferred;
+        utter.rate = 0.98;
+        utter.pitch = 1.04;
         utter.onend = () => stopLyrics();
         window.speechSynthesis.speak(utter);
       } catch {}
@@ -55,9 +81,57 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
         stopLyrics();
         return;
       }
-      if (idx % 4 === 0) playSfx("note");
       renderLyricTokens(idx);
-    }, 260);
+    }, 280);
+  }
+
+  async function playLyrics() {
+    stopLyrics();
+    playSfx("tap");
+    const transcript = LYRIC_WORDS.join(" ");
+    const btn = el("playLyricsBtn");
+    if (btn) btn.textContent = "Loading Voice...";
+    renderLyricTokens(0);
+
+    if (!el("demoToggle")?.checked) {
+      ttsAbort = new AbortController();
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ttsAbort.signal,
+          body: JSON.stringify({ text: transcript }),
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          ttsObjectUrl = URL.createObjectURL(blob);
+          ttsAudio = new Audio(ttsObjectUrl);
+          if (btn) btn.textContent = "Play Voice Walkthrough";
+          await ttsAudio.play();
+          lyricsTimer = setInterval(() => {
+            if (!ttsAudio) return;
+            const dur = ttsAudio.duration;
+            if (Number.isFinite(dur) && dur > 0) {
+              const idx = Math.min(
+                LYRIC_WORDS.length - 1,
+                Math.floor((ttsAudio.currentTime / dur) * LYRIC_WORDS.length)
+              );
+              renderLyricTokens(idx);
+            }
+          }, 90);
+          ttsAudio.onended = () => stopLyrics();
+          return;
+        }
+      } catch (err) {
+        if (err?.name === "AbortError") {
+          if (btn) btn.textContent = "Play Voice Walkthrough";
+          return;
+        }
+      }
+    }
+
+    if (btn) btn.textContent = "Play Voice Walkthrough";
+    playFallbackSpeech(transcript);
   }
 
   function runSplashIntro() {
@@ -192,7 +266,7 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
       await runAnalyze(presetToRun, "design");
     }
   });
-  el("resetOnboardingBtn").addEventListener("click", () => {
+  function restart() {
     stopLyrics();
     if (decisionAbort) decisionAbort.abort();
     recommendedPreset = null;
@@ -205,11 +279,13 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     state.builderMode = "guided";
     state.creatorName = "";
     state.accessCode = "";
-    el("decisionResultBox").textContent = "Select a goal above to test the Decision recommender.";
+    el("decisionResultBox").textContent = "Pick any project type above or tap Next to choose your workspace.";
     syncCreatorUi();
     setStage("idea");
     open();
-  });
+  }
+
+  el("resetOnboardingBtn").addEventListener("click", restart);
 
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && !el("onboardingOverlay").classList.contains("hidden")) {
@@ -220,5 +296,5 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
   });
 
   renderLyricTokens(-1);
-  return { open, close };
+  return { open, close, restart };
 }

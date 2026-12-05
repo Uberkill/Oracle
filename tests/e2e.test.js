@@ -25,11 +25,15 @@ try {
   await page.getByRole("dialog").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: /Bottle \/ Boxed Merch/i }).click();
+  await page.getByRole("button", { name: /Custom Water Bottle/i }).click();
   await page.getByText(/Recommended:/i).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Launch Workbench" }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
+
+  // Verify Setup opens Settings Bar cleanly
+  await page.getByRole("button", { name: "Setup" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
 
   // Stage 1: Sample Bottle + Mountain overlay + Demo preset
   await page.getByRole("button", { name: "1. Idea" }).click();

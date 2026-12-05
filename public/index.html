@@ -33,21 +33,32 @@
       </div>
 
       <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <span id="profileBadge" class="hidden rounded-lg border-2 border-zinc-900 bg-[#e8f8f0] px-2 py-1 text-[11px] font-extrabold text-zinc-900 sm:inline-block">Guided</span>
         <span id="modeBadge" class="rounded-lg border-2 border-zinc-900 bg-[#ffe373] px-2.5 py-1 text-xs font-bold text-zinc-900">Ready</span>
-        <label class="flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border-2 border-zinc-900 bg-[#fffbf2] px-2.5 py-1 text-xs font-bold text-zinc-900">
-          <input id="demoToggle" type="checkbox" class="h-3.5 w-3.5 accent-zinc-900" />
-          Demo
-        </label>
         <button id="headerSfxBtn" type="button" class="pop-btn min-h-[34px] rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-900">
           SFX: On
         </button>
-        <button id="openSetupBtn" type="button" class="pop-btn min-h-[34px] rounded-lg bg-[#9bb7ff] px-3 py-1 text-xs font-extrabold text-zinc-900">
+        <button id="openSetupBtn" type="button" class="pop-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#9bb7ff] px-3 py-1 text-xs font-extrabold text-zinc-900">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           Setup
         </button>
       </div>
     </div>
 
-    <nav aria-label="Workflow stages" class="border-t-2 border-zinc-900 bg-[#fffbf2]">
+    <div id="settingsBar" class="hidden border-t-2 border-zinc-900 bg-[#eef2ff]">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-extrabold uppercase tracking-wide text-zinc-700">Studio Settings:</span>
+          <button id="settingsModeBtn" type="button" class="pop-btn rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-900">Mode: New to Making</button>
+          <button id="settingsDemoBtn" type="button" class="pop-btn rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-900">Demo: Off</button>
+          <button id="settingsResetAppBtn" type="button" class="pop-btn rounded-lg bg-[#fff0ec] px-2.5 py-1 text-xs font-bold text-zinc-900">Reset Workspace</button>
+          <button id="settingsRestartOnboardBtn" type="button" class="pop-btn rounded-lg bg-[#ffe373] px-2.5 py-1 text-xs font-bold text-zinc-900">Restart Onboarding</button>
+        </div>
+        <button id="closeSettingsBarBtn" type="button" class="rounded-lg border border-zinc-900 bg-white px-2.5 py-1 text-xs font-bold text-zinc-900 hover:bg-zinc-100">Close</button>
+      </div>
+    </div>
+
+    <nav id="stageNav" aria-label="Workflow stages" class="border-t-2 border-zinc-900 bg-[#fffbf2] transition-colors">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button type="button" data-stage="idea" class="stageTab step-pill-active inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-zinc-900 px-3.5 py-1 text-xs font-extrabold text-zinc-900">
@@ -65,8 +76,8 @@
             3. Factory &amp; RFQ
           </button>
         </div>
-        <div class="flex items-center gap-2">
-          <div id="mascotStageSlot" class="h-10 w-10 shrink-0 cursor-pointer" title="Pinpuff mascot"></div>
+        <div class="flex items-center gap-3">
+          <div id="mascotStageSlot" role="button" tabindex="0" aria-label="Pinpuff mascot" class="h-12 w-16 shrink-0 cursor-pointer" title="Tap Pinpuff for a studio tip"></div>
           <div class="hidden sm:block">
             <div id="mascotTipText" class="max-w-[190px] truncate text-[11px] font-bold text-zinc-800">Ready to build.</div>
             <span id="activeProductPill" class="inline-block max-w-[190px] truncate rounded-full border border-zinc-900 bg-[#7ce8b5] px-2 py-0.5 text-[10px] font-extrabold text-zinc-900">No spec yet</span>
@@ -322,14 +333,20 @@
       </div>
     </section>
 
-    <footer class="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-900/15 pt-3 text-[11px] font-semibold text-zinc-600">
+    <footer id="studioFooter" class="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-900/15 pt-3 text-[11px] font-semibold text-zinc-600">
       <div class="flex items-center gap-2">
         <span id="deviceBadge" class="rounded-md border border-zinc-900/30 bg-white px-2 py-0.5 font-bold text-zinc-800">Desktop Studio</span>
         <span>Oracle Workbench</span>
       </div>
-      <button id="resetOnboardingBtn" type="button" class="underline hover:text-zinc-900">
-        Reset Onboarding
-      </button>
+      <div class="flex items-center gap-3">
+        <label class="flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-900/30 bg-white px-2 py-0.5 font-bold text-zinc-800">
+          <input id="demoToggle" type="checkbox" class="h-3 w-3 accent-zinc-900" />
+          Demo
+        </label>
+        <button id="resetOnboardingBtn" type="button" class="underline hover:text-zinc-900">
+          Reset Onboarding
+        </button>
+      </div>
     </footer>
   </main>
 
@@ -356,11 +373,11 @@
       <div class="my-4 flex-1 flex items-center">
         <!-- SLIDE 1: SPLASH ("Oracle") -> WELCOME ("Welcome to Oracle") -->
         <div data-slide="0" class="onboardSlide pop-card w-full rounded-2xl p-6 sm:p-10 text-center">
-          <div id="mascotOnboardSlot" class="oracle-float mx-auto flex h-28 w-28 items-center justify-center rounded-3xl border-2 border-zinc-900 bg-[#7ce8b5] shadow-[4px_4px_0_#18181b]"></div>
-          <div id="splashWord" class="mt-4 text-sm font-black uppercase tracking-[0.22em] text-zinc-800 transition-opacity duration-300">Oracle</div>
+          <div id="mascotOnboardSlot" class="oracle-float mx-auto flex h-40 w-40 items-center justify-center rounded-2xl border-2 border-zinc-900 bg-[#7ce8b5] p-3 shadow-[4px_4px_0_#18181b] sm:h-48 sm:w-48"></div>
+          <div id="splashWord" class="mt-5 text-base font-black uppercase tracking-[0.24em] text-zinc-800 transition-opacity duration-300">Oracle</div>
           <div id="welcomeReveal" class="mt-2 transition-all duration-500 ease-out">
-            <h2 id="onboardTitle" class="text-2xl font-black tracking-tight text-zinc-900 sm:text-3xl" style="text-wrap: balance;">Welcome to Oracle</h2>
-            <p class="mx-auto mt-2 max-w-md text-sm font-semibold text-zinc-700">Snap any item or sketch, wrap custom graphics in 3D, and export a factory-ready quote in seconds.</p>
+            <h2 id="onboardTitle" class="text-3xl font-black tracking-tight text-zinc-900 sm:text-4xl" style="text-wrap: balance;">Welcome to Oracle</h2>
+            <p class="mx-auto mt-2.5 max-w-md text-sm font-semibold text-zinc-700 sm:text-base">Snap any item or sketch, wrap custom graphics in 3D, and export a factory-ready quote in seconds.</p>
           </div>
         </div>
 
@@ -386,23 +403,38 @@
         <div data-slide="2" class="onboardSlide pop-card hidden w-full rounded-2xl p-5 sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="rounded-full border-2 border-zinc-900 bg-[#ff9f89] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Quick Recommender</span>
-            <button id="playLyricsBtn" type="button" class="pop-btn rounded-full bg-[#ffe373] px-3 py-1 text-xs font-extrabold text-zinc-900">Play Voice Walkthrough</button>
+            <button id="playLyricsBtn" type="button" class="pop-btn inline-flex items-center gap-1.5 rounded-full bg-[#ffe373] px-3 py-1 text-xs font-extrabold text-zinc-900">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              Play Voice Walkthrough
+            </button>
           </div>
-          <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">What Are You Making Today?</h2>
-          <div id="lyricsBox" class="mt-3 flex flex-wrap gap-1.5 rounded-lg border-2 border-zinc-900 bg-[#fffbf2] p-3 text-xs font-bold text-zinc-900 sm:text-sm"></div>
-          <p class="mt-4 text-xs font-extrabold uppercase tracking-wide text-zinc-700">Tap a project type so Pinpuff sets up your workspace:</p>
+          <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">What Would You Like to Make?</h2>
+          <div id="lyricsBox" class="mt-2.5 flex flex-wrap gap-1.5 rounded-lg border-2 border-zinc-900 bg-[#fffbf2] p-3 text-xs font-bold text-zinc-900 sm:text-sm"></div>
+          <p class="mt-3.5 text-xs font-extrabold uppercase tracking-wide text-zinc-700">Pick any starter below — or choose Surprise Me if you are still exploring:</p>
           <div class="mt-2 grid gap-2 sm:grid-cols-3">
-            <button type="button" data-goal="500 boxed event bottles" class="goalDecisionBtn pop-btn inline-flex items-center gap-2 rounded-lg bg-[#fff0ec] p-2.5 text-left text-xs font-extrabold text-zinc-900">
-              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-              Bottle / Boxed Merch
+            <button type="button" data-goal="500 insulated water bottles with custom wrap" class="goalDecisionBtn pop-btn flex flex-col items-start gap-1 rounded-xl bg-[#fff0ec] p-3 text-left text-xs font-extrabold text-zinc-900">
+              <span class="inline-flex items-center gap-1.5"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3V2z"/></svg>Custom Water Bottle</span>
+              <span class="text-[11px] font-medium text-zinc-700">Insulated flask + wrap print</span>
             </button>
-            <button type="button" data-goal="300 indie enamel pins" class="goalDecisionBtn pop-btn inline-flex items-center gap-2 rounded-lg bg-[#e8f8f0] p-2.5 text-left text-xs font-extrabold text-zinc-900">
-              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-              Indie Pins / Keychains
+            <button type="button" data-goal="300 indie enamel pins with backing card" class="goalDecisionBtn pop-btn flex flex-col items-start gap-1 rounded-xl bg-[#e8f8f0] p-3 text-left text-xs font-extrabold text-zinc-900">
+              <span class="inline-flex items-center gap-1.5"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Enamel Pin / Keychain</span>
+              <span class="text-[11px] font-medium text-zinc-700">Die-cut charm + backing card</span>
             </button>
-            <button type="button" data-goal="custom spec art print run" class="goalDecisionBtn pop-btn inline-flex items-center gap-2 rounded-lg bg-[#eef2ff] p-2.5 text-left text-xs font-extrabold text-zinc-900">
-              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
-              Pro Spec Print Run
+            <button type="button" data-goal="200 thick 300gsm A5 art prints" class="goalDecisionBtn pop-btn flex flex-col items-start gap-1 rounded-xl bg-[#eef2ff] p-3 text-left text-xs font-extrabold text-zinc-900">
+              <span class="inline-flex items-center gap-1.5"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Art Print / Poster</span>
+              <span class="text-[11px] font-medium text-zinc-700">Thick 300gsm card + finish</span>
+            </button>
+            <button type="button" data-goal="250 heavyweight canvas tote bags" class="goalDecisionBtn pop-btn flex flex-col items-start gap-1 rounded-xl bg-white p-3 text-left text-xs font-extrabold text-zinc-900">
+              <span class="inline-flex items-center gap-1.5"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Tote Bag / Apparel</span>
+              <span class="text-[11px] font-medium text-zinc-700">Canvas tote or tee print</span>
+            </button>
+            <button type="button" data-goal="500 waterproof die-cut vinyl sticker packs" class="goalDecisionBtn pop-btn flex flex-col items-start gap-1 rounded-xl bg-white p-3 text-left text-xs font-extrabold text-zinc-900">
+              <span class="inline-flex items-center gap-1.5"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M12 3a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9z"/></svg>Die-Cut Sticker Pack</span>
+              <span class="text-[11px] font-medium text-zinc-700">Waterproof vinyl kiss-cut</span>
+            </button>
+            <button type="button" data-goal="surprise me with an easy starter merch project" class="goalDecisionBtn pop-btn flex flex-col items-start gap-1 rounded-xl bg-[#ffe373] p-3 text-left text-xs font-extrabold text-zinc-900">
+              <span class="inline-flex items-center gap-1.5"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>Not Sure Yet (Surprise Me)</span>
+              <span class="text-[11px] font-medium text-zinc-800">Instant starter preset + art</span>
             </button>
           </div>
           <div id="decisionResultBox" class="mt-3 rounded-lg border-2 border-zinc-900 bg-[#ffe373]/60 p-3 text-xs font-bold text-zinc-900">
@@ -415,14 +447,24 @@
           <span class="rounded-full border-2 border-zinc-900 bg-[#9bb7ff] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Workspace Setup</span>
           <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">Choose Your Builder Experience</h2>
           <div class="mt-3 space-y-3">
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button type="button" data-profile="guided" class="profileBtn rounded-xl border-2 border-zinc-900 bg-[#7ce8b5] p-3 text-left text-xs font-extrabold text-zinc-900">
-                New to Making
-                <span class="mt-0.5 block text-[11px] font-medium text-zinc-800">Plain-English guided flow</span>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button type="button" data-profile="guided" class="profileBtn pop-btn flex items-start gap-3 rounded-xl bg-[#7ce8b5] p-3.5 text-left text-xs font-extrabold text-zinc-900">
+                <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-zinc-900 bg-white">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                </span>
+                <span>
+                  <span class="block text-sm font-black">New to Making</span>
+                  <span class="mt-0.5 block text-[11px] font-semibold text-zinc-800">Warm Mint studio · Plain-English tips &amp; zero jargon</span>
+                </span>
               </button>
-              <button type="button" data-profile="pro" class="profileBtn rounded-xl border-2 border-zinc-900 bg-white p-3 text-left text-xs font-extrabold text-zinc-900">
-                Technical Builder
-                <span class="mt-0.5 block text-[11px] font-medium text-zinc-700">Dimensions &amp; spec focus</span>
+              <button type="button" data-profile="pro" class="profileBtn pop-btn flex items-start gap-3 rounded-xl bg-white p-3.5 text-left text-xs font-extrabold text-zinc-900">
+                <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-zinc-900 bg-[#eef2ff]">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                </span>
+                <span>
+                  <span class="block text-sm font-black">Technical Builder</span>
+                  <span class="mt-0.5 block text-[11px] font-semibold text-zinc-700">Sky Spec studio · Exact mm dimensions &amp; tolerances</span>
+                </span>
               </button>
             </div>
             <div class="grid gap-3 sm:grid-cols-2">
@@ -456,6 +498,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/app.js?v=6"></script>
+  <script type="module" src="/js/app.js?v=7"></script>
 </body>
 </html>

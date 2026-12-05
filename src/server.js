@@ -345,6 +345,62 @@ app.post("/api/onboard-recommend", recommendGuard, async (req, res) => {
   }
 });
 
+const ttsCache = new Map();
+
+app.post("/api/tts", async (req, res) => {
+  const text = String(req.body?.text || "").trim().slice(0, 400);
+  if (!text) return res.status(400).json({ error: "Missing text" });
+  const cacheKey = text;
+  if (ttsCache.has(cacheKey)) {
+    res.setHeader("Content-Type", "audio/wav");
+    return res.send(ttsCache.get(cacheKey));
+  }
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || aiGuard.isDemoRequest(req)) {
+    return res.status(503).json({ error: "TTS unavailable in demo mode" });
+  }
+  try {
+    const ttsModel = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts";
+    const apiRes = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(12000),
+      body: JSON.stringify({
+        model: ttsModel,
+        input: [
+          {
+            type: "user_input",
+            content: [
+              {
+                type: "text",
+                text,
+                annotations: [{ type: "speech_metadata", style: "warm, cheerful, natural studio guide" }],
+              },
+            ],
+          },
+        ],
+        response_format: { type: "audio" },
+        generation_config: { speech_config: [{ voice: "Kore" }] },
+      }),
+    });
+    if (!apiRes.ok) return res.status(502).json({ error: `TTS upstream ${apiRes.status}` });
+    const data = await apiRes.json();
+    const audioBlock = (data?.steps || [])
+      .filter((s) => s?.type === "model_output")
+      .flatMap((s) => s?.content || [])
+      .filter((c) => c?.type === "audio" && c?.data)
+      .pop();
+    if (!audioBlock?.data) return res.status(502).json({ error: "No audio returned" });
+    const wavBuf = Buffer.from(audioBlock.data, "base64");
+    if (ttsCache.size >= 32) ttsCache.delete(ttsCache.keys().next().value);
+    ttsCache.set(cacheKey, wavBuf);
+    res.setHeader("Content-Type", "audio/wav");
+    return res.send(wavBuf);
+  } catch {
+    return res.status(503).json({ error: "TTS timeout or unavailable" });
+  }
+});
+
 const port = Number(process.env.PORT) || 8080;
 if (!process.env.VERCEL) {
   app.listen(port, () => {

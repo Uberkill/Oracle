@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createMascotController } from "/js/mascot.js?v=1";
-import { createOnboarding } from "/js/onboarding.js?v=4";
+import { createMascotController } from "/js/mascot.js?v=2";
+import { createOnboarding } from "/js/onboarding.js?v=5";
 import { isSfxEnabled, playSfx, setSfxEnabled } from "/js/sfx.js?v=1";
 
 const STORAGE_KEYS = {
@@ -262,11 +262,31 @@ function syncCreatorUi() {
   el("accessCodeInput").value = state.accessCode;
   for (const btn of document.querySelectorAll(".profileBtn")) {
     const active = btn.dataset.profile === state.builderMode;
-    btn.classList.toggle("bg-[#7ce8b5]", active);
+    const isPro = btn.dataset.profile === "pro";
+    btn.classList.toggle("bg-[#7ce8b5]", active && !isPro);
+    btn.classList.toggle("bg-[#9bb7ff]", active && isPro);
     btn.classList.toggle("bg-white", !active);
   }
+  const isProMode = state.builderMode === "pro";
+  const stageNav = el("stageNav");
+  if (stageNav) {
+    stageNav.classList.toggle("bg-[#eef2ff]", isProMode);
+    stageNav.classList.toggle("bg-[#fffbf2]", !isProMode);
+  }
+  const profileBadge = el("profileBadge");
+  if (profileBadge) {
+    profileBadge.textContent = isProMode ? "Tech Spec" : "Guided";
+    profileBadge.classList.toggle("bg-[#9bb7ff]", isProMode);
+    profileBadge.classList.toggle("bg-[#e8f8f0]", !isProMode);
+  }
+  if (el("settingsModeBtn")) {
+    el("settingsModeBtn").textContent = `Mode: ${isProMode ? "Technical Builder" : "New to Making"}`;
+  }
+  if (el("settingsDemoBtn")) {
+    el("settingsDemoBtn").textContent = `Demo: ${el("demoToggle")?.checked ? "On" : "Off"}`;
+  }
   const dimsBadge = el("techDimsBadge");
-  if (state.builderMode === "pro" && state.spec?.dimensionsMm) {
+  if (isProMode && state.spec?.dimensionsMm) {
     const d = state.spec.dimensionsMm;
     dimsBadge.textContent = `Spec: ${d.w} x ${d.h} x ${d.d} mm · ${state.spec.manufacturingProcess}`;
     dimsBadge.classList.remove("hidden");
@@ -783,14 +803,32 @@ el("headerSfxBtn").addEventListener("click", () => {
   if (next) playSfx("pop");
 });
 
-el("mascotStageSlot").addEventListener("click", () => {
+const PINPUFF_TIPS = [
+  "Drag the 3D preview to inspect shape and finish.",
+  "Snap any item + add a 2nd graphic overlay!",
+  "Switch to Technical Builder in Setup for mm specs.",
+  "Compare 100 to 1000 MOQ tiers in Factory & RFQ.",
+];
+let tipIndex = 0;
+
+function triggerMascotJump() {
   playSfx("pop");
-  mascot.update("celebrate", "Pinpuff says: drag the 3D box to inspect!");
+  tipIndex = (tipIndex + 1) % PINPUFF_TIPS.length;
+  mascot.jump(PINPUFF_TIPS[tipIndex]);
+}
+
+el("mascotStageSlot").addEventListener("click", triggerMascotJump);
+el("mascotStageSlot").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" || ev.key === " ") {
+    ev.preventDefault();
+    triggerMascotJump();
+  }
 });
 
 for (const btn of document.querySelectorAll(".profileBtn")) {
   btn.addEventListener("click", () => {
     state.builderMode = btn.dataset.profile;
+    localStorage.setItem(STORAGE_KEYS.builderMode, state.builderMode);
     syncCreatorUi();
   });
 }
@@ -804,7 +842,38 @@ const onboarding = createOnboarding({
   runAnalyze,
 });
 
-el("openSetupBtn").addEventListener("click", onboarding.open);
+el("openSetupBtn").addEventListener("click", () => {
+  playSfx("tap");
+  el("settingsBar").classList.toggle("hidden");
+  syncCreatorUi();
+});
+el("closeSettingsBarBtn").addEventListener("click", () => {
+  el("settingsBar").classList.add("hidden");
+});
+el("settingsModeBtn").addEventListener("click", () => {
+  playSfx("tap");
+  state.builderMode = state.builderMode === "pro" ? "guided" : "pro";
+  localStorage.setItem(STORAGE_KEYS.builderMode, state.builderMode);
+  syncCreatorUi();
+});
+el("settingsDemoBtn").addEventListener("click", () => {
+  el("demoToggle").click();
+  syncCreatorUi();
+});
+el("demoToggle").addEventListener("change", syncCreatorUi);
+el("settingsRestartOnboardBtn").addEventListener("click", () => {
+  el("settingsBar").classList.add("hidden");
+  onboarding.restart();
+});
+el("settingsResetAppBtn").addEventListener("click", () => {
+  playSfx("tap");
+  el("clearArtBtn").click();
+  el("constraintsInput").value = "";
+  el("statusLine").textContent = "";
+  el("settingsBar").classList.add("hidden");
+  setStage("idea");
+  mascot.jump("Workspace reset. Ready for a fresh idea!");
+});
 
 window.addEventListener("resize", detectDeviceLayout);
 window.addEventListener("orientationchange", detectDeviceLayout);
