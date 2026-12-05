@@ -123,12 +123,12 @@
             <p id="artMetaLine" class="mt-2 text-[11px] font-bold text-zinc-800"></p>
             <div id="previewGrid" class="mt-2 grid grid-cols-2 gap-2">
               <div id="previewBox" class="hidden rounded-lg border-2 border-zinc-900 bg-white p-2 text-center">
-                <img id="artPreview" alt="Primary artwork preview" class="mx-auto max-h-32 rounded object-contain" />
-                <span class="mt-1 block text-[10px] font-extrabold text-zinc-700">Image 1</span>
+                <img id="artPreview" alt="Primary item preview" class="mx-auto max-h-32 rounded object-contain" />
+                <span class="mt-1 block text-[10px] font-extrabold text-zinc-700">Image 1 (Base Item)</span>
               </div>
               <div id="previewBox2" class="hidden rounded-lg border-2 border-zinc-900 bg-white p-2 text-center">
-                <img id="artPreview2" alt="Secondary artwork preview" class="mx-auto max-h-32 rounded object-contain" />
-                <span class="mt-1 block text-[10px] font-extrabold text-zinc-700">Image 2 (Combine)</span>
+                <img id="artPreview2" alt="Secondary graphic overlay preview" class="mx-auto max-h-32 rounded object-contain" />
+                <span class="mt-1 block text-[10px] font-extrabold text-zinc-700">Image 2 (Graphic On It)</span>
               </div>
             </div>
           </div>
@@ -219,8 +219,24 @@
                 <option value="kraft">Kraft</option>
               </select>
             </label>
-            <label class="text-xs font-extrabold text-zinc-900">Box Color
+            <label class="text-xs font-extrabold text-zinc-900">Box / Body Color
               <input id="colorPicker" type="color" value="#1E4D3B" class="mt-1 h-9 w-full cursor-pointer rounded-lg border-2 border-zinc-900 bg-white p-0.5" />
+            </label>
+            <label class="text-xs font-extrabold text-zinc-900">3D Item Shape
+              <select id="shapeSelect" class="mt-1 w-full rounded-lg border-2 border-zinc-900 bg-white p-2 text-xs font-bold text-zinc-900">
+                <option value="auto" selected>Auto (From Spec)</option>
+                <option value="bottle">Water Bottle</option>
+                <option value="pin">Enamel Pin / Disc</option>
+                <option value="print">Art Print Card</option>
+                <option value="box">3D Box</option>
+              </select>
+            </label>
+            <label class="text-xs font-extrabold text-zinc-900">Graphic Scale
+              <select id="artScaleSelect" class="mt-1 w-full rounded-lg border-2 border-zinc-900 bg-white p-2 text-xs font-bold text-zinc-900">
+                <option value="standard" selected>Standard Fit</option>
+                <option value="large">Large Wrap</option>
+                <option value="compact">Compact Badge</option>
+              </select>
             </label>
           </div>
 

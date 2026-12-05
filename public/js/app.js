@@ -54,9 +54,83 @@ function resizeThree() {
   renderer.setSize(width, height);
 }
 
+function inferShapeFromSpec(spec) {
+  const override = el("shapeSelect")?.value || "auto";
+  if (override !== "auto") return override;
+  const label = `${spec?.detectedObject || ""} ${spec?.productName || ""}`.toLowerCase();
+  if (/bottle|flask|tumbler|thermos|mug|cup/.test(label)) return "bottle";
+  if (spec?.category === "keychain_pin" || /pin|keychain|badge|coin|charm/.test(label)) return "pin";
+  if (spec?.category === "print_book" || /print|poster|book|card|sticker/.test(label)) return "print";
+  return "box";
+}
+
+function buildThreeItemGroup(shape, spec, boxTexture) {
+  const finish = spec?.finish || el("finishSelect")?.value || "matte";
+  const roughness = finish === "gloss" ? 0.18 : finish === "kraft" ? 0.92 : 0.62;
+  const metalness = finish === "gloss" ? 0.18 : 0.04;
+  const wrapMat = new THREE.MeshStandardMaterial({ map: boxTexture, roughness, metalness });
+  const group = new THREE.Group();
+
+  if (shape === "bottle") {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 1.65, 48), wrapMat);
+    const shoulder = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.56, 0.24, 48),
+      new THREE.MeshStandardMaterial({ color: spec?.boxColorHex || "#1E4D3B", roughness, metalness })
+    );
+    shoulder.position.y = 0.945;
+    const collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.34, 0.08, 36),
+      new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.25, metalness: 0.7 })
+    );
+    collar.position.y = 1.1;
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.32, 0.24, 36),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45 })
+    );
+    cap.position.y = 1.24;
+    group.add(body, shoulder, collar, cap);
+    group.position.y = -0.25;
+    return group;
+  }
+
+  if (shape === "pin") {
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.16, 48), wrapMat);
+    disc.rotation.x = Math.PI / 2;
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.95, 0.045, 16, 48),
+      new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.8 })
+    );
+    group.add(disc, rim);
+    return group;
+  }
+
+  if (shape === "print") {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.8, 0.08), wrapMat);
+    group.add(slab);
+    return group;
+  }
+
+  const d = spec?.dimensionsMm || { w: 100, h: 120, d: 80 };
+  const maxDim = Math.max(d.w, d.h, d.d, 1);
+  const w = Math.max(0.45, (d.w / maxDim) * 1.65);
+  const h = Math.max(0.45, (d.h / maxDim) * 1.65);
+  const depth = Math.max(0.35, (d.d / maxDim) * 1.65);
+  group.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), wrapMat));
+  return group;
+}
+
+function rebuildThreeItem() {
+  if (!threeCtx) return;
+  const shape = inferShapeFromSpec(state.spec);
+  if (threeCtx.itemGroup) threeCtx.scene.remove(threeCtx.itemGroup);
+  threeCtx.itemGroup = buildThreeItemGroup(shape, state.spec, threeCtx.boxTexture);
+  threeCtx.scene.add(threeCtx.itemGroup);
+}
+
 function ensureThree() {
   if (threeCtx) {
     resizeThree();
+    rebuildThreeItem();
     return;
   }
   const mount = el("threeMount");
@@ -81,11 +155,8 @@ function ensureThree() {
   scene.add(dir);
 
   const boxTexture = new THREE.CanvasTexture(el("packCanvas"));
-  const boxMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.4, 1.4, 1.4),
-    new THREE.MeshStandardMaterial({ map: boxTexture, roughness: 0.5 })
-  );
-  scene.add(boxMesh);
+  const itemGroup = buildThreeItemGroup(inferShapeFromSpec(state.spec), state.spec, boxTexture);
+  scene.add(itemGroup);
 
   let dragging = false;
   let lastX = 0;
@@ -99,14 +170,14 @@ function ensureThree() {
     dragging = false;
   });
   window.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    boxMesh.rotation.y += (e.clientX - lastX) * 0.01;
-    boxMesh.rotation.x += (e.clientY - lastY) * 0.01;
+    if (!dragging || !threeCtx?.itemGroup) return;
+    threeCtx.itemGroup.rotation.y += (e.clientX - lastX) * 0.01;
+    threeCtx.itemGroup.rotation.x += (e.clientY - lastY) * 0.01;
     lastX = e.clientX;
     lastY = e.clientY;
   });
 
-  threeCtx = { mount, camera, renderer, boxMesh, boxTexture };
+  threeCtx = { mount, scene, camera, renderer, itemGroup, boxTexture };
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => resizeThree()).observe(mount);
   }
@@ -114,7 +185,9 @@ function ensureThree() {
 
   function animate() {
     requestAnimationFrame(animate);
-    if (!dragging && state.stage === "design") boxMesh.rotation.y += 0.004;
+    if (!dragging && state.stage === "design" && threeCtx?.itemGroup) {
+      threeCtx.itemGroup.rotation.y += 0.004;
+    }
     renderer.render(scene, camera);
   }
   animate();
@@ -135,8 +208,11 @@ function drawPackagingCanvas() {
   ctx.lineWidth = 4;
   ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
 
+  const scaleMode = el("artScaleSelect")?.value || "standard";
+  const targetBox = scaleMode === "large" ? 250 : scaleMode === "compact" ? 130 : 190;
+
   if (state.artImg) {
-    const scale = Math.min(200 / state.artImg.width, 200 / state.artImg.height);
+    const scale = Math.min(targetBox / state.artImg.width, targetBox / state.artImg.height);
     const w = state.artImg.width * scale;
     const h = state.artImg.height * scale;
     ctx.drawImage(state.artImg, (canvas.width - w) / 2, (canvas.height - h) / 2 - 10, w, h);
@@ -252,6 +328,7 @@ function renderResult(data) {
   syncCreatorUi();
   mascot.update("design", `Styled ${data.spec.productName}`, data.spec.boxColorHex);
   drawPackagingCanvas();
+  rebuildThreeItem();
 }
 
 async function setStage(nextStage) {
@@ -593,6 +670,14 @@ for (const tab of document.querySelectorAll(".stageTab, .stageJump")) {
 for (const id of ["qtySelect", "regionSelect", "finishSelect", "colorPicker", "langSelect"]) {
   el(id).addEventListener("change", recalcCost);
 }
+el("shapeSelect").addEventListener("change", () => {
+  playSfx("tap");
+  rebuildThreeItem();
+});
+el("artScaleSelect").addEventListener("change", () => {
+  playSfx("tap");
+  drawPackagingCanvas();
+});
 el("analyzeBtn").addEventListener("click", () => runAnalyze(null, "design"));
 
 el("copyRfqBtn").addEventListener("click", async () => {
