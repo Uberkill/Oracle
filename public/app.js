@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { createOnboarding } from "/onboarding.js?v=1";
+import { createMascotController } from "/mascot.js?v=1";
+import { createOnboarding } from "/onboarding.js?v=2";
 
 const STORAGE_KEYS = {
   creator: "oracle_creator_name",
@@ -28,6 +29,7 @@ const state = {
 };
 
 const el = (id) => document.getElementById(id);
+const mascot = createMascotController(el);
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get("demo") === "1") el("demoToggle").checked = true;
 
@@ -241,6 +243,7 @@ function renderResult(data) {
 
   el("rfqBox").textContent = formatRfq(data.rfq);
   syncCreatorUi();
+  mascot.update("design", `Styled ${data.spec.productName}`, data.spec.boxColorHex);
   drawPackagingCanvas();
 }
 
@@ -295,6 +298,7 @@ async function runAnalyze(preset = null, targetStage = "design") {
   state.inFlight = true;
   el("analyzeBtn").disabled = true;
   el("statusLine").textContent = "Generating specification...";
+  mascot.update("building", "Pinpuff is building your spec...");
   try {
     const isDemo = el("demoToggle").checked || Boolean(preset);
     const headers = { "Content-Type": "application/json" };
@@ -487,6 +491,7 @@ el("micBtn").addEventListener("click", async () => {
     recorder.start(250);
     el("micBtn").textContent = "Stop Recording";
     el("micStatus").textContent = speechRec ? "Listening & dictating..." : "Listening...";
+    mascot.update("listening", "Pinpuff is listening...");
   } catch {
     if (speechRec) {
       try { speechRec.stop(); } catch {}
@@ -514,6 +519,7 @@ el("analyzeBtn").addEventListener("click", () => runAnalyze(null, "design"));
 el("copyRfqBtn").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(el("rfqBox").textContent);
+    mascot.update("celebrate", "RFQ copied for your factory!");
     el("copyRfqBtn").textContent = "Copied";
     setTimeout(() => {
       el("copyRfqBtn").textContent = "Copy RFQ";
