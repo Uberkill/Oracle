@@ -6,16 +6,16 @@ This document defines the Creator workflow, the repository branch workflow, and 
 
 Oracle guides a Creator from a rough idea to a factory-ready RFQ in three stages.
 
-1. **Idea Capture:** Upload artwork, snap a photo, or record voice constraints.
-2. **Design and Spec:** Adjust dimensions, finish, box color, quantity, and shipping region.
-3. **Factory Output:** Export the SVG Dieline and copy the localized RFQ.
+1. **Idea Capture:** Pick an onboarding starter, upload transparent PNG/SVG art, snap a photo, or record voice constraints.
+2. **Design and Spec:** Adjust dimensions (`mm`), print DPI, 2D placement, finish, 3D shape, quantity, and shipping region.
+3. **Factory Output:** Export the shape-aware SVG Dieline, copy the localized RFQ, and open supplier sourcing links.
 
 ## 2. Repository Workflow
 
 1. Keep the local working directory at `C:\Users\oob\.gemini\antigravity\scratch\merch-oracle`.
-2. Commit all Oracle features, docs, and UI updates to the `oracle` branch.
-3. Push the `oracle` branch to `https://github.com/Uberkill/Oracle`.
-4. Run `npm test` and syntax checks before every push.
+2. Commit all Oracle features, docs, and UI updates to the `oracle` and `main` branches.
+3. Push updates to `https://github.com/Uberkill/Oracle`.
+4. Run `npm run lint`, `npm test`, and `npm run test:e2e` before every push.
 
 > [!IMPORTANT]
 > Never commit `.env` files or API keys to any branch.
