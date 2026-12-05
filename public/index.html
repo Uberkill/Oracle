@@ -32,12 +32,7 @@
         </div>
       </div>
 
-      <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
-        <span id="profileBadge" class="hidden rounded-lg border-2 border-zinc-900 bg-[#e8f8f0] px-2 py-1 text-[11px] font-extrabold text-zinc-900 sm:inline-block">Guided</span>
-        <span id="modeBadge" class="rounded-lg border-2 border-zinc-900 bg-[#ffe373] px-2.5 py-1 text-xs font-bold text-zinc-900">Ready</span>
-        <button id="headerSfxBtn" type="button" class="pop-btn min-h-[34px] rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-900">
-          SFX: On
-        </button>
+      <div class="flex shrink-0 items-center justify-end gap-2">
         <button id="openSetupBtn" type="button" class="pop-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#9bb7ff] px-3 py-1 text-xs font-extrabold text-zinc-900">
           <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           Setup
@@ -48,9 +43,12 @@
     <div id="settingsBar" class="hidden border-t-2 border-zinc-900 bg-[#eef2ff]">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="font-extrabold uppercase tracking-wide text-zinc-700">Studio Settings:</span>
+          <span class="font-extrabold uppercase tracking-wide text-zinc-700">Studio Setup:</span>
+          <span id="profileBadge" class="rounded-lg border-2 border-zinc-900 bg-[#e8f8f0] px-2 py-0.5 text-[11px] font-extrabold text-zinc-900">Guided</span>
+          <span id="modeBadge" class="rounded-lg border-2 border-zinc-900 bg-[#ffe373] px-2 py-0.5 text-[11px] font-bold text-zinc-900">Ready</span>
           <button id="settingsModeBtn" type="button" class="pop-btn rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-900">Mode: New to Making</button>
           <button id="settingsDemoBtn" type="button" class="pop-btn rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-900">Demo: Off</button>
+          <button id="settingsSfxBtn" type="button" class="pop-btn rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-900">SFX: On</button>
           <button id="settingsResetAppBtn" type="button" class="pop-btn rounded-lg bg-[#fff0ec] px-2.5 py-1 text-xs font-bold text-zinc-900">Reset Workspace</button>
           <button id="settingsRestartOnboardBtn" type="button" class="pop-btn rounded-lg bg-[#ffe373] px-2.5 py-1 text-xs font-bold text-zinc-900">Restart Onboarding</button>
         </div>
@@ -601,6 +599,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/app.js?v=14"></script>
+  <script type="module" src="/js/app.js?v=15"></script>
 </body>
 </html>

@@ -204,7 +204,9 @@ function renderResult(data) {
   state.cost = data.cost;
   state.mode = data.mode === "live" ? "live" : "demo";
 
-  el("modeBadge").textContent = state.mode === "live" ? "Live Gemini" : "Demo Fixture";
+  if (el("modeBadge")) {
+    el("modeBadge").textContent = state.mode === "live" ? "Live Gemini" : "Demo Fixture";
+  }
   el("activeProductPill").textContent = data.spec.productName;
   const detectedEl = el("detectedObjectBadge");
   if (detectedEl) {
@@ -836,14 +838,16 @@ el("downloadSvgBtn").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 });
 
-el("headerSfxBtn").textContent = `SFX: ${isSfxEnabled() ? "On" : "Off"}`;
-el("headerSfxBtn").addEventListener("click", () => {
-  const next = !isSfxEnabled();
-  setSfxEnabled(next);
-  el("headerSfxBtn").textContent = `SFX: ${next ? "On" : "Off"}`;
-  if (el("sfxToggleBtn")) el("sfxToggleBtn").textContent = `Sound: ${next ? "On" : "Off"}`;
-  if (next) playSfx("pop");
-});
+if (el("settingsSfxBtn")) {
+  el("settingsSfxBtn").textContent = `SFX: ${isSfxEnabled() ? "On" : "Off"}`;
+  el("settingsSfxBtn").addEventListener("click", () => {
+    const next = !isSfxEnabled();
+    setSfxEnabled(next);
+    el("settingsSfxBtn").textContent = `SFX: ${next ? "On" : "Off"}`;
+    if (el("sfxToggleBtn")) el("sfxToggleBtn").textContent = `Sound: ${next ? "On" : "Off"}`;
+    if (next) playSfx("pop");
+  });
+}
 
 const PINPUFF_TIPS = [
   "Drag the 3D preview to inspect shape and finish.",
