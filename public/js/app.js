@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createMascotController } from "/js/mascot.js?v=1";
-import { createOnboarding } from "/js/onboarding.js?v=2";
+import { createOnboarding } from "/js/onboarding.js?v=3";
+import { isSfxEnabled, playSfx, setSfxEnabled } from "/js/sfx.js?v=1";
 
 const STORAGE_KEYS = {
   creator: "oracle_creator_name",
@@ -279,6 +280,13 @@ async function recalcCost() {
   state.spec.finish = el("finishSelect").value;
   state.spec.boxColorHex = el("colorPicker").value;
   state.spec.rfqLanguage = el("langSelect").value;
+
+  // Optimistic visual update before network response returns.
+  playSfx("tap");
+  drawPackagingCanvas();
+  mascot.update("design", `Styled ${state.spec.productName}`, state.spec.boxColorHex);
+  el("costSyncBadge").classList.remove("hidden");
+
   try {
     const res = await fetch("/api/cost", {
       method: "POST",
@@ -290,13 +298,34 @@ async function recalcCost() {
     renderResult({ mode: state.mode, ...data });
   } catch (err) {
     el("statusLine").textContent = err.message;
+  } finally {
+    el("costSyncBadge").classList.add("hidden");
   }
 }
 
 async function runAnalyze(preset = null, targetStage = "design") {
   if (state.inFlight) return;
   state.inFlight = true;
+  playSfx("tap");
   el("analyzeBtn").disabled = true;
+  el("analyzeSpinner").classList.remove("hidden");
+  el("analyzeBtnText").textContent = "Generating...";
+  el("analyzeProgressWrap").classList.remove("hidden");
+
+  let pct = 15;
+  const startedAt = Date.now();
+  el("analyzeProgressBar").style.width = `${pct}%`;
+  el("analyzePct").textContent = `${pct}%`;
+  el("analyzeProgressLabel").textContent = "Reading your idea...";
+  const progressTimer = setInterval(() => {
+    pct = Math.min(92, pct + (pct < 60 ? 12 : 5));
+    el("analyzeProgressBar").style.width = `${pct}%`;
+    el("analyzePct").textContent = `${pct}%`;
+    if (Date.now() - startedAt > 2400) {
+      el("analyzeProgressLabel").textContent = "Still working — Gemini is analyzing artwork & specs...";
+    }
+  }, 320);
+
   el("statusLine").textContent = "Generating specification...";
   mascot.update("building", "Pinpuff is building your spec...");
   try {
@@ -320,14 +349,22 @@ async function runAnalyze(preset = null, targetStage = "design") {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Request failed");
+    el("analyzeProgressBar").style.width = "100%";
+    el("analyzePct").textContent = "100%";
+    el("analyzeProgressLabel").textContent = "Done!";
+    playSfx("chime");
     renderResult(data);
     el("statusLine").textContent = data.notice || "Specification ready.";
     await setStage(targetStage);
   } catch (err) {
     el("statusLine").textContent = err.message;
   } finally {
+    clearInterval(progressTimer);
     state.inFlight = false;
     el("analyzeBtn").disabled = false;
+    el("analyzeSpinner").classList.add("hidden");
+    el("analyzeBtnText").textContent = "Build Design & Spec";
+    setTimeout(() => el("analyzeProgressWrap").classList.add("hidden"), 450);
   }
 }
 
@@ -505,11 +542,15 @@ for (const btn of document.querySelectorAll(".presetBtn")) {
 }
 for (const chip of document.querySelectorAll(".chipBtn")) {
   chip.addEventListener("click", () => {
+    playSfx("tap");
     el("constraintsInput").value = chip.dataset.text;
   });
 }
 for (const tab of document.querySelectorAll(".stageTab, .stageJump")) {
-  tab.addEventListener("click", () => setStage(tab.dataset.stage));
+  tab.addEventListener("click", () => {
+    playSfx("tap");
+    setStage(tab.dataset.stage);
+  });
 }
 for (const id of ["qtySelect", "regionSelect", "finishSelect", "colorPicker", "langSelect"]) {
   el(id).addEventListener("change", recalcCost);
@@ -519,6 +560,7 @@ el("analyzeBtn").addEventListener("click", () => runAnalyze(null, "design"));
 el("copyRfqBtn").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(el("rfqBox").textContent);
+    playSfx("chime");
     mascot.update("celebrate", "RFQ copied for your factory!");
     el("copyRfqBtn").textContent = "Copied";
     setTimeout(() => {
@@ -545,7 +587,23 @@ el("downloadSvgBtn").addEventListener("click", () => {
   a.href = blobUrl;
   a.download = "oracle-dieline.svg";
   a.click();
+  playSfx("pop");
+  mascot.update("celebrate", "SVG Dieline downloaded!");
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+});
+
+el("headerSfxBtn").textContent = `SFX: ${isSfxEnabled() ? "On" : "Off"}`;
+el("headerSfxBtn").addEventListener("click", () => {
+  const next = !isSfxEnabled();
+  setSfxEnabled(next);
+  el("headerSfxBtn").textContent = `SFX: ${next ? "On" : "Off"}`;
+  if (el("sfxToggleBtn")) el("sfxToggleBtn").textContent = `Sound: ${next ? "On" : "Off"}`;
+  if (next) playSfx("pop");
+});
+
+el("mascotStageSlot").addEventListener("click", () => {
+  playSfx("pop");
+  mascot.update("celebrate", "Pinpuff says: drag the 3D box to inspect!");
 });
 
 for (const btn of document.querySelectorAll(".profileBtn")) {

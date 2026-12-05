@@ -23,14 +23,16 @@ p {
 }
 
 .pop-btn {
+  position: relative;
   border: 2px solid var(--ink);
   box-shadow: 2px 2px 0 var(--ink);
-  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease-out;
 }
 
 .pop-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--ink);
+  filter: brightness(1.03);
 }
 
 .pop-btn:active:not(:disabled) {
@@ -63,9 +65,18 @@ p {
   animation: oracleEnter 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes popSpin {
+  to { transform: rotate(360deg); }
+}
+
+.pop-spin {
+  animation: popSpin 0.8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .oracle-float,
-  .oracle-morph {
+  .oracle-morph,
+  .pop-spin {
     animation: none !important;
   }
 }

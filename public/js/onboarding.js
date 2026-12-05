@@ -1,3 +1,5 @@
+import { isSfxEnabled, playSfx, setSfxEnabled } from "/js/sfx.js?v=1";
+
 const LYRIC_WORDS = [
   "Speak", "your", "idea", "in", "plain", "English,",
   "preview", "your", "3D", "box,", "check", "landed", "cost,",
@@ -6,41 +8,10 @@ const LYRIC_WORDS = [
 
 export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setStage, runAnalyze }) {
   let slideIndex = 0;
-  let sfxEnabled = localStorage.getItem(storageKeys.sfx) !== "off";
-  let audioCtx = null;
   let lyricsTimer = null;
   let decisionAbort = null;
   let decisionSeq = 0;
   let recommendedPreset = null;
-
-  function ensureAudioCtx() {
-    if (!sfxEnabled) return null;
-    const Ctor = window.AudioContext || window.webkitAudioContext;
-    if (!Ctor) return null;
-    if (!audioCtx) audioCtx = new Ctor();
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-    return audioCtx;
-  }
-
-  function playSfx(kind = "tap") {
-    try {
-      const ctx = ensureAudioCtx();
-      if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      const now = ctx.currentTime;
-      const freq = kind === "chime" ? 660 : kind === "next" ? 520 : 420;
-      osc.type = kind === "chime" ? "triangle" : "sine";
-      osc.frequency.setValueAtTime(freq, now);
-      if (kind === "chime") osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      osc.start(now);
-      osc.stop(now + 0.17);
-    } catch {}
-  }
 
   function stopLyrics() {
     if (lyricsTimer) {
@@ -83,6 +54,7 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
         stopLyrics();
         return;
       }
+      if (idx % 4 === 0) playSfx("note");
       renderLyricTokens(idx);
     }, 260);
   }
@@ -90,7 +62,9 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
   function renderSlide() {
     el("onboardStepBadge").textContent = `Step ${slideIndex + 1} of 4`;
     el("onboardProgressBar").style.width = `${((slideIndex + 1) / 4) * 100}%`;
-    el("sfxToggleBtn").textContent = `Sound: ${sfxEnabled ? "On" : "Off"}`;
+    const sfxLabel = isSfxEnabled() ? "On" : "Off";
+    el("sfxToggleBtn").textContent = `Sound: ${sfxLabel}`;
+    if (el("headerSfxBtn")) el("headerSfxBtn").textContent = `SFX: ${sfxLabel}`;
     for (const slide of document.querySelectorAll(".onboardSlide")) {
       slide.classList.toggle("hidden", Number(slide.dataset.slide) !== slideIndex);
     }
@@ -145,10 +119,10 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
   }
 
   el("sfxToggleBtn").addEventListener("click", () => {
-    sfxEnabled = !sfxEnabled;
-    localStorage.setItem(storageKeys.sfx, sfxEnabled ? "on" : "off");
+    const next = !isSfxEnabled();
+    setSfxEnabled(next);
     renderSlide();
-    if (sfxEnabled) playSfx("tap");
+    if (next) playSfx("tap");
   });
   el("playLyricsBtn").addEventListener("click", playLyrics);
   for (const btn of document.querySelectorAll(".goalDecisionBtn")) {
