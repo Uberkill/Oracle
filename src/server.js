@@ -52,7 +52,7 @@ const app = express();
 // Cloud Run terminates TLS at the load balancer; trust proxy so req.ip uses X-Forwarded-For.
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
-app.use(express.static("public", { maxAge: "1h" }));
+app.use(express.static("public", { maxAge: 0 }));
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, service: "oracle", hasKey: Boolean(process.env.GEMINI_API_KEY) });

@@ -65,8 +65,12 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <span id="deviceBadge" class="rounded-lg border-2 border-zinc-900 bg-[#fff0ec] px-2.5 py-1.5 text-[11px] font-extrabold text-zinc-900">Desktop Studio</span>
         <button id="openSetupBtn" type="button" class="pop-btn rounded-lg bg-[#9bb7ff] px-3 py-1.5 text-xs font-bold text-zinc-900">
           Setup / Access
+        </button>
+        <button id="resetOnboardingBtn" type="button" class="pop-btn rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-zinc-900">
+          Reset Onboarding
         </button>
         <label class="flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-zinc-900 bg-[#fffbf2] px-2.5 py-1.5 text-xs font-bold text-zinc-900">
           <input id="demoToggle" type="checkbox" class="h-3.5 w-3.5 accent-zinc-900" />
@@ -96,7 +100,7 @@
     </nav>
   </header>
 
-  <main class="mx-auto max-w-5xl px-4 py-6">
+  <main class="mx-auto max-w-5xl px-4 py-6 pb-24 md:pb-6">
     <!-- STAGE 1: START WITH AN IDEA -->
     <section id="stage-idea" class="space-y-5">
       <div class="pop-card rounded-2xl p-5 sm:p-6">
@@ -168,6 +172,7 @@
           </div>
           <h2 class="mt-2 text-lg font-extrabold text-zinc-900">Design &amp; Packaging Controls</h2>
           <p id="summaryText" class="mt-1 text-xs font-medium text-zinc-700">Loading specification...</p>
+          <p id="techDimsBadge" class="mt-2 hidden rounded-lg border border-zinc-900 bg-[#eef2ff] px-2.5 py-1 text-[11px] font-extrabold text-zinc-900"></p>
 
           <div class="mt-4 grid grid-cols-2 gap-3">
             <label class="text-xs font-extrabold text-zinc-900">Quantity (MOQ)
@@ -277,15 +282,36 @@
     </section>
   </main>
 
-  <!-- LIGHTWEIGHT SETUP / ACCESS MODAL -->
+  <!-- MOBILE THUMB BAR (HIDDEN ON DESKTOP) -->
+  <nav id="mobileBottomNav" aria-label="Mobile quick stages" class="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t-2 border-zinc-900 bg-white px-2 py-2 md:hidden">
+    <button type="button" data-stage="idea" class="stageJump rounded-full border-2 border-zinc-900 bg-[#ffe373] px-3 py-1.5 text-xs font-extrabold text-zinc-900">1. Idea</button>
+    <button type="button" data-stage="design" class="stageJump rounded-full border-2 border-zinc-900 bg-[#7ce8b5] px-3 py-1.5 text-xs font-extrabold text-zinc-900">2. Design</button>
+    <button type="button" data-stage="factory" class="stageJump rounded-full border-2 border-zinc-900 bg-[#9bb7ff] px-3 py-1.5 text-xs font-extrabold text-zinc-900">3. Factory</button>
+  </nav>
+
+  <!-- FIRST-TIME ONBOARDING & SETUP MODAL -->
   <div id="setupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-900/50 p-4">
     <div class="pop-card w-full max-w-md rounded-2xl p-5">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-extrabold text-zinc-900">Workspace Setup</h2>
-        <button id="closeSetupBtn" type="button" class="rounded-lg border-2 border-zinc-900 bg-white px-2.5 py-1 text-xs font-extrabold text-zinc-900">Close</button>
+        <span class="rounded-full border-2 border-zinc-900 bg-[#ffe373] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Onboarding</span>
+        <button id="closeSetupBtn" type="button" class="rounded-lg border-2 border-zinc-900 bg-white px-2.5 py-1 text-xs font-extrabold text-zinc-900">Skip</button>
       </div>
-      <p class="mt-1 text-xs font-medium text-zinc-700">Set your studio name or enter a team access code for live Gemini analysis.</p>
+      <h2 class="mt-2 text-lg font-extrabold text-zinc-900">Welcome to Oracle</h2>
+      <p class="mt-1 text-xs font-medium text-zinc-700">Choose your builder style and workspace settings. You can reset this anytime.</p>
       <div class="mt-4 space-y-3">
+        <div>
+          <span class="block text-xs font-extrabold text-zinc-900">Builder Experience</span>
+          <div class="mt-1.5 grid grid-cols-2 gap-2">
+            <button type="button" data-profile="guided" class="profileBtn rounded-xl border-2 border-zinc-900 bg-[#7ce8b5] p-2.5 text-left text-xs font-extrabold text-zinc-900">
+              New to Making
+              <span class="mt-0.5 block text-[11px] font-medium text-zinc-800">Plain-English guided flow</span>
+            </button>
+            <button type="button" data-profile="pro" class="profileBtn rounded-xl border-2 border-zinc-900 bg-white p-2.5 text-left text-xs font-extrabold text-zinc-900">
+              Technical Builder
+              <span class="mt-0.5 block text-[11px] font-medium text-zinc-700">Dimensions &amp; spec focus</span>
+            </button>
+          </div>
+        </div>
         <label class="block text-xs font-extrabold text-zinc-900">Creator / Studio Name (Optional)
           <input id="creatorNameInput" type="text" placeholder="e.g. Studio Kiko" class="mt-1 w-full rounded-lg border-2 border-zinc-900 bg-white px-3 py-2 text-xs font-semibold text-zinc-900" />
         </label>
@@ -294,11 +320,11 @@
         </label>
       </div>
       <div class="mt-4 flex justify-end gap-2">
-        <button id="saveSetupBtn" type="button" class="pop-btn rounded-lg bg-[#7ce8b5] px-4 py-2 text-xs font-extrabold text-zinc-900">Save Workspace</button>
+        <button id="saveSetupBtn" type="button" class="pop-btn rounded-lg bg-[#7ce8b5] px-4 py-2 text-xs font-extrabold text-zinc-900">Start Building</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js?v=2"></script>
 </body>
 </html>

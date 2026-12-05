@@ -3,6 +3,8 @@ import * as THREE from "three";
 const STORAGE_KEYS = {
   creator: "oracle_creator_name",
   accessCode: "oracle_access_code",
+  onboarded: "oracle_onboarded",
+  builderMode: "oracle_builder_mode",
 };
 
 const state = {
@@ -19,6 +21,8 @@ const state = {
   inFlight: false,
   creatorName: localStorage.getItem(STORAGE_KEYS.creator) || "",
   accessCode: localStorage.getItem(STORAGE_KEYS.accessCode) || "",
+  builderMode: localStorage.getItem(STORAGE_KEYS.builderMode) || "guided",
+  onboarded: localStorage.getItem(STORAGE_KEYS.onboarded) === "1",
 };
 
 const el = (id) => document.getElementById(id);
@@ -151,6 +155,21 @@ function drawPackagingCanvas() {
   if (threeCtx?.boxTexture) threeCtx.boxTexture.needsUpdate = true;
 }
 
+function detectDeviceLayout() {
+  const isMobile = window.innerWidth < 768;
+  const isLandscape = window.innerWidth > window.innerHeight;
+  const orientation = isLandscape ? "landscape" : "portrait";
+  document.body.dataset.device = isMobile ? "mobile" : "desktop";
+  document.body.dataset.orientation = orientation;
+  el("deviceBadge").textContent = isMobile
+    ? `Mobile · ${isLandscape ? "Landscape" : "Portrait"}`
+    : "Desktop Studio";
+  if (threeCtx) {
+    threeCtx.camera.position.set(isMobile ? 2.8 : 2.4, isMobile ? 2.1 : 1.9, isMobile ? 3.5 : 3.1);
+    resizeThree();
+  }
+}
+
 function syncCreatorUi() {
   const badge = el("creatorBadge");
   if (state.creatorName.trim()) {
@@ -161,6 +180,19 @@ function syncCreatorUi() {
   }
   el("creatorNameInput").value = state.creatorName;
   el("accessCodeInput").value = state.accessCode;
+  for (const btn of document.querySelectorAll(".profileBtn")) {
+    const active = btn.dataset.profile === state.builderMode;
+    btn.classList.toggle("bg-[#7ce8b5]", active);
+    btn.classList.toggle("bg-white", !active);
+  }
+  const dimsBadge = el("techDimsBadge");
+  if (state.builderMode === "pro" && state.spec?.dimensionsMm) {
+    const d = state.spec.dimensionsMm;
+    dimsBadge.textContent = `Spec: ${d.w} x ${d.h} x ${d.d} mm · ${state.spec.manufacturingProcess}`;
+    dimsBadge.classList.remove("hidden");
+  } else {
+    dimsBadge.classList.add("hidden");
+  }
 }
 
 function formatRfq(rawRfq) {
@@ -206,6 +238,7 @@ function renderResult(data) {
   }
 
   el("rfqBox").textContent = formatRfq(data.rfq);
+  syncCreatorUi();
   drawPackagingCanvas();
 }
 
@@ -424,26 +457,60 @@ el("downloadSvgBtn").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 });
 
-el("openSetupBtn").addEventListener("click", () => {
+function openSetupModal() {
   el("setupModal").classList.remove("hidden");
   el("setupModal").classList.add("flex");
-});
-el("closeSetupBtn").addEventListener("click", () => {
+}
+
+function closeSetupModal() {
   el("setupModal").classList.add("hidden");
   el("setupModal").classList.remove("flex");
+}
+
+for (const btn of document.querySelectorAll(".profileBtn")) {
+  btn.addEventListener("click", () => {
+    state.builderMode = btn.dataset.profile;
+    syncCreatorUi();
+  });
+}
+
+el("openSetupBtn").addEventListener("click", openSetupModal);
+el("closeSetupBtn").addEventListener("click", () => {
+  localStorage.setItem(STORAGE_KEYS.onboarded, "1");
+  state.onboarded = true;
+  closeSetupModal();
 });
 el("saveSetupBtn").addEventListener("click", () => {
   state.creatorName = el("creatorNameInput").value.trim();
   state.accessCode = el("accessCodeInput").value.trim();
+  state.onboarded = true;
   localStorage.setItem(STORAGE_KEYS.creator, state.creatorName);
   localStorage.setItem(STORAGE_KEYS.accessCode, state.accessCode);
+  localStorage.setItem(STORAGE_KEYS.builderMode, state.builderMode);
+  localStorage.setItem(STORAGE_KEYS.onboarded, "1");
   syncCreatorUi();
   if (state.spec && state.cost) {
     el("rfqBox").textContent = formatRfq(el("rfqBox").textContent.replace(/^Studio \/ Creator: .*\n/, ""));
   }
-  el("setupModal").classList.add("hidden");
-  el("setupModal").classList.remove("flex");
+  closeSetupModal();
+});
+el("resetOnboardingBtn").addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_KEYS.onboarded);
+  localStorage.removeItem(STORAGE_KEYS.builderMode);
+  localStorage.removeItem(STORAGE_KEYS.creator);
+  localStorage.removeItem(STORAGE_KEYS.accessCode);
+  state.onboarded = false;
+  state.builderMode = "guided";
+  state.creatorName = "";
+  state.accessCode = "";
+  syncCreatorUi();
+  setStage("idea");
+  openSetupModal();
 });
 
+window.addEventListener("resize", detectDeviceLayout);
+window.addEventListener("orientationchange", detectDeviceLayout);
+detectDeviceLayout();
 syncCreatorUi();
 setStage("idea");
+if (!state.onboarded) openSetupModal();
