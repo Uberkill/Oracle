@@ -25,7 +25,9 @@ try {
   await page.getByRole("dialog").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: /Custom Water Bottle/i }).click();
+  const bottleStarter = page.getByRole("button", { name: /Custom Water Bottle/i });
+  await bottleStarter.click();
+  assert.equal(await bottleStarter.getAttribute("aria-pressed"), "true");
   await page.getByText(/Recommended:/i).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Launch Workbench" }).click();
@@ -53,15 +55,20 @@ try {
   await page.locator("#qtySelect").selectOption("500");
   await page.locator("#finishSelect").selectOption("powder_coat");
   await page.locator("#shapeSelect").selectOption("bottle");
+  await page.locator("#stage-design").getByRole("button", { name: "Cat Mascot" }).click();
+  await page.locator("#dimWInput").fill("140");
+  await page.locator("#dimWInput").dispatchEvent("change");
+  await page.waitForTimeout(250);
   await page.getByRole("button", { name: /Auto-Rotate: On/i }).click();
   await page.getByRole("button", { name: /Auto-Rotate: Off/i }).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await page.getByRole("button", { name: "Continue to Cost & Factory RFQ" }).click();
 
-  // Stage 3: Verify cost summary, material/print spec, MOQ table, and multi-language RFQ
+  // Stage 3: Verify cost summary, material/print spec, sourcing links, MOQ table, and multi-language RFQ
   await page.getByRole("heading", { name: "Sourcing Sheet & Landed Cost" }).waitFor({ state: "visible" });
   await page.getByText(/Material & Print Spec:/i).waitFor({ state: "visible" });
   await page.locator("#materialSpecSummary").getByText(/Textured powder coat/i).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: /Post on Alibaba RFQ/i }).waitFor({ state: "visible" });
   const unitCost = await page.locator("#unitCostVal").textContent();
   assert(unitCost && unitCost.startsWith("S$"), `Expected S$ unit cost, got ${unitCost}`);
   assert.equal(await page.locator("#moqTableBody tr").count(), 4);

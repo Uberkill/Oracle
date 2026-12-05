@@ -228,7 +228,17 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
 
   el("playLyricsBtn").addEventListener("click", playLyrics);
   for (const btn of document.querySelectorAll(".goalDecisionBtn")) {
-    btn.addEventListener("click", () => requestDecision(btn.dataset.goal));
+    btn.addEventListener("click", () => {
+      for (const other of document.querySelectorAll(".goalDecisionBtn")) {
+        const selected = other === btn;
+        other.setAttribute("aria-pressed", selected ? "true" : "false");
+        other.classList.toggle("bg-[#ffe373]", selected);
+        other.classList.toggle("ring-2", selected);
+        other.classList.toggle("ring-zinc-900", selected);
+        other.classList.toggle("bg-white", !selected);
+      }
+      requestDecision(btn.dataset.goal);
+    });
   }
   el("onboardBackBtn").addEventListener("click", () => {
     if (slideIndex > 0) {

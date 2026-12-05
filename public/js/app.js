@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createMascotController } from "/js/mascot.js?v=3";
-import { createOnboarding } from "/js/onboarding.js?v=5";
+import { createOnboarding } from "/js/onboarding.js?v=6";
 import { isSfxEnabled, playSfx, setSfxEnabled } from "/js/sfx.js?v=1";
 
 const STORAGE_KEYS = {
@@ -393,6 +393,11 @@ function renderResult(data) {
   el("finishSelect").value = data.spec.finish;
   el("colorPicker").value = data.spec.boxColorHex;
   el("langSelect").value = data.spec.rfqLanguage;
+  if (el("dimWInput") && data.spec.dimensionsMm) {
+    el("dimWInput").value = String(data.spec.dimensionsMm.w ?? 60);
+    el("dimHInput").value = String(data.spec.dimensionsMm.h ?? 60);
+    el("dimDInput").value = String(data.spec.dimensionsMm.d ?? 20);
+  }
 
   el("unitCostVal").textContent = `S$${data.cost.selected.landedUnitSgd.toFixed(2)}`;
   el("toolingVal").textContent = `S$${data.cost.toolingSgd}`;
@@ -424,6 +429,7 @@ function renderResult(data) {
     matEl.classList.remove("hidden");
   }
   el("rfqBox").textContent = formatRfq(data.rfq);
+  renderSourcingLinks(data.spec);
   syncCreatorUi();
   mascot.update("design", `Styled ${data.spec.productName}`, data.spec.boxColorHex);
   drawPackagingCanvas();
@@ -455,8 +461,33 @@ async function setStage(nextStage) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+let recalcSeq = 0;
+
+function renderSourcingLinks(spec) {
+  const box = el("sourcingLinksBox");
+  if (!box) return;
+  const query = encodeURIComponent(spec?.productName || "custom merchandise");
+  const links = [
+    { label: "Alibaba Supplier Search", href: `https://www.alibaba.com/trade/search?SearchText=${query}`, bg: "bg-[#ffe373]" },
+    { label: "Post on Alibaba RFQ", href: "https://rfq.alibaba.com/", bg: "bg-[#7ce8b5]" },
+    { label: "Made-in-China Search", href: `https://www.made-in-china.com/productdirectory.do?word=${query}`, bg: "bg-white" },
+    { label: "Local SG/MY Merch Printers", href: `https://www.google.com/search?q=${query}+custom+printing+manufacturer+Singapore+Malaysia`, bg: "bg-white" },
+  ];
+  box.innerHTML = "";
+  for (const item of links) {
+    const a = document.createElement("a");
+    a.href = item.href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.className = `pop-btn inline-flex items-center rounded-lg ${item.bg} px-3 py-1.5 text-xs font-bold text-zinc-900`;
+    a.textContent = item.label;
+    box.appendChild(a);
+  }
+}
+
 async function recalcCost() {
   if (!state.spec) return;
+  const seq = ++recalcSeq;
   state.spec.quantity = Number(el("qtySelect").value);
   state.spec.region = el("regionSelect").value;
   state.spec.finish = el("finishSelect").value;
@@ -476,12 +507,13 @@ async function recalcCost() {
       body: JSON.stringify(state.spec),
     });
     const data = await res.json();
+    if (seq !== recalcSeq) return;
     if (!res.ok) throw new Error(data.error || "Cost recalculation failed");
     renderResult({ mode: state.mode, ...data });
   } catch (err) {
-    el("statusLine").textContent = err.message;
+    if (seq === recalcSeq) el("statusLine").textContent = err.message;
   } finally {
-    el("costSyncBadge").classList.add("hidden");
+    if (seq === recalcSeq) el("costSyncBadge").classList.add("hidden");
   }
 }
 
@@ -609,10 +641,12 @@ function bindImageInput(inputId, slotIdx) {
     img.onload = () => {
       URL.revokeObjectURL(objectUrl);
       applyArtworkSlot(slotIdx, img, file.name);
+      e.target.value = "";
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
       el("statusLine").textContent = "Could not load selected image.";
+      e.target.value = "";
     };
     img.src = objectUrl;
   });
@@ -621,6 +655,7 @@ function bindImageInput(inputId, slotIdx) {
 bindImageInput("cameraInput", 0);
 bindImageInput("fileInput", 0);
 bindImageInput("fileInput2", 1);
+bindImageInput("studioUploadArtInput", 1);
 
 function buildSampleGraphic(kind, slotIdx) {
   const c = document.createElement("canvas");
@@ -663,6 +698,31 @@ function buildSampleGraphic(kind, slotIdx) {
     ctx.arc(340, 118, 42, 0, Math.PI * 2);
     ctx.fillStyle = "#ffe373";
     ctx.fill();
+    ctx.stroke();
+  } else if (kind === "cat") {
+    ctx.fillStyle = "#eef2ff";
+    ctx.fillRect(0, 0, 480, 480);
+    ctx.fillStyle = "#ff9f89";
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(130, 190);
+    ctx.lineTo(150, 90);
+    ctx.lineTo(215, 145);
+    ctx.lineTo(265, 145);
+    ctx.lineTo(330, 90);
+    ctx.lineTo(350, 190);
+    ctx.arc(240, 250, 115, -0.5, Math.PI + 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#18181b";
+    ctx.beginPath();
+    ctx.arc(200, 245, 14, 0, Math.PI * 2);
+    ctx.arc(280, 245, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(240, 280, 18, 0.15, Math.PI - 0.15);
     ctx.stroke();
   } else if (kind === "monogram") {
     ctx.fillStyle = "#7ce8b5";
@@ -827,6 +887,29 @@ for (const tab of document.querySelectorAll(".stageTab, .stageJump")) {
 }
 for (const id of ["qtySelect", "regionSelect", "finishSelect", "colorPicker", "langSelect"]) {
   el(id).addEventListener("change", recalcCost);
+}
+let dimTimer = null;
+for (const [id, key] of [["dimWInput", "w"], ["dimHInput", "h"], ["dimDInput", "d"]]) {
+  el(id)?.addEventListener("input", () => {
+    if (!state.spec?.dimensionsMm) return;
+    const val = Number(el(id).value);
+    if (!Number.isFinite(val) || val <= 0) return;
+    state.spec.dimensionsMm[key] = Math.min(2000, Math.max(1, Math.round(val)));
+    clearTimeout(dimTimer);
+    dimTimer = setTimeout(() => {
+      rebuildThreeItem();
+      recalcCost();
+    }, 180);
+  });
+  el(id)?.addEventListener("change", () => {
+    if (!state.spec?.dimensionsMm) return;
+    const raw = Number(el(id).value);
+    const clamped = Number.isFinite(raw) && raw > 0 ? Math.min(2000, Math.max(1, Math.round(raw))) : state.spec.dimensionsMm[key] || 50;
+    el(id).value = String(clamped);
+    state.spec.dimensionsMm[key] = clamped;
+    rebuildThreeItem();
+    recalcCost();
+  });
 }
 el("shapeSelect").addEventListener("change", () => {
   playSfx("tap");
