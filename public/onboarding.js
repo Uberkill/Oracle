@@ -209,6 +209,14 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     open();
   });
 
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !el("onboardingOverlay").classList.contains("hidden")) {
+      localStorage.setItem(storageKeys.onboarded, "1");
+      state.onboarded = true;
+      close();
+    }
+  });
+
   renderLyricTokens(-1);
   return { open, close };
 }

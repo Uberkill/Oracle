@@ -41,28 +41,31 @@
       box-shadow: 3px 3px 0 var(--ink);
     }
     .pop-btn:active:not(:disabled) {
-      transform: translate(1px, 1px);
+      transform: translate(1px, 1px) scale(0.96);
       box-shadow: 1px 1px 0 var(--ink);
+    }
+    .pop-btn:focus-visible, .stageTab:focus-visible, .stageJump:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+    p {
+      text-wrap: pretty;
     }
     .step-pill-active {
       background-color: var(--butter);
       box-shadow: 2px 2px 0 var(--ink);
     }
-    @keyframes oracleFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
+    @keyframes oracleEnter {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    @keyframes oracleSpinSlow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+    @keyframes oracleSpinOnce {
+      from { transform: rotate(-45deg); }
+      to { transform: rotate(0deg); }
     }
-    @keyframes oracleMorphBox {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-4px) scale(1.04); }
-    }
-    .oracle-float { animation: oracleFloat 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-    .oracle-spin { animation: oracleSpinSlow 16s linear infinite; transform-origin: center; }
-    .oracle-morph { animation: oracleMorphBox 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .oracle-float { animation: oracleEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .oracle-spin { animation: oracleSpinOnce 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: center; }
+    .oracle-morph { animation: oracleEnter 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
     @media (prefers-reduced-motion: reduce) {
       .oracle-float, .oracle-spin, .oracle-morph { animation: none !important; }
     }
@@ -257,23 +260,23 @@
           <button type="button" data-stage="design" class="stageJump pop-btn rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-zinc-900">Back to Design</button>
         </div>
 
-        <div id="costGrid" class="mt-4 grid gap-3 sm:grid-cols-3">
-          <div class="rounded-xl border-2 border-zinc-900 bg-[#7ce8b5] p-3 text-center">
+        <div id="costGrid" class="mt-4 grid gap-3 sm:grid-cols-3 tabular-nums">
+          <div class="rounded-lg border-2 border-zinc-900 bg-[#7ce8b5] p-3 text-center">
             <div class="text-xs font-extrabold uppercase text-zinc-900">Est. Unit Landed</div>
             <div id="unitCostVal" class="mt-0.5 text-2xl font-black text-zinc-900">-</div>
           </div>
-          <div class="rounded-xl border-2 border-zinc-900 bg-[#ffe373] p-3 text-center">
+          <div class="rounded-lg border-2 border-zinc-900 bg-[#ffe373] p-3 text-center">
             <div class="text-xs font-extrabold uppercase text-zinc-900">Tooling / Setup</div>
             <div id="toolingVal" class="mt-0.5 text-2xl font-black text-zinc-900">-</div>
           </div>
-          <div class="rounded-xl border-2 border-zinc-900 bg-[#9bb7ff] p-3 text-center">
+          <div class="rounded-lg border-2 border-zinc-900 bg-[#9bb7ff] p-3 text-center">
             <div class="text-xs font-extrabold uppercase text-zinc-900">Total Batch</div>
             <div id="totalCostVal" class="mt-0.5 text-2xl font-black text-zinc-900">-</div>
           </div>
         </div>
 
-        <div class="mt-4 overflow-x-auto rounded-xl border-2 border-zinc-900">
-          <table class="w-full text-left text-xs">
+        <div class="mt-4 overflow-x-auto rounded-lg border-2 border-zinc-900">
+          <table class="w-full text-left text-xs tabular-nums">
             <thead class="bg-[#fffbf2] text-zinc-900">
               <tr class="border-b-2 border-zinc-900"><th class="px-3 py-2 font-extrabold">MOQ</th><th class="px-3 py-2 font-extrabold">Material</th><th class="px-3 py-2 font-extrabold">Setup/pc</th><th class="px-3 py-2 font-extrabold">Ship/pc</th><th class="px-3 py-2 font-extrabold">Landed/pc</th></tr>
             </thead>
@@ -308,7 +311,7 @@
   </nav>
 
   <!-- FULL-SCREEN INTERACTIVE 4-SLIDE ONBOARDING -->
-  <div id="onboardingOverlay" class="fixed inset-0 z-50 hidden overflow-y-auto bg-[#fffbf2]">
+  <div id="onboardingOverlay" role="dialog" aria-modal="true" aria-labelledby="onboardTitle" class="fixed inset-0 z-50 hidden overflow-y-auto bg-[#fffbf2]">
     <div class="mx-auto flex min-h-full max-w-3xl flex-col justify-between px-4 py-4 sm:px-6 sm:py-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -332,7 +335,7 @@
               <polygon points="48,34 60,48 48,62 36,48" fill="#ff9f89" stroke="#18181b" stroke-width="4" />
             </svg>
           </div>
-          <h2 class="mt-5 text-2xl font-black tracking-tight text-zinc-900 sm:text-3xl" style="text-wrap: balance;">Welcome to Oracle</h2>
+          <h2 id="onboardTitle" class="mt-5 text-2xl font-black tracking-tight text-zinc-900 sm:text-3xl" style="text-wrap: balance;">Welcome to Oracle</h2>
           <p class="mx-auto mt-2 max-w-lg text-sm font-semibold text-zinc-700">Turn any rough sketch, photo, or voice note into factory packaging, landed cost, and a 4-language RFQ.</p>
           <div class="mt-4 flex flex-wrap justify-center gap-2 text-xs font-extrabold text-zinc-900">
             <span class="rounded-full border-2 border-zinc-900 bg-[#ffe373] px-3 py-1">Android + iPad + Desktop</span>
