@@ -337,33 +337,30 @@
   <!-- FULL-SCREEN INTERACTIVE 4-SLIDE ONBOARDING -->
   <div id="onboardingOverlay" role="dialog" aria-modal="true" aria-labelledby="onboardTitle" class="fixed inset-0 z-50 hidden overflow-y-auto bg-[#fffbf2]">
     <div class="mx-auto flex min-h-full max-w-3xl flex-col justify-between px-4 py-4 sm:px-6 sm:py-6">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span id="onboardStepBadge" class="rounded-full border-2 border-zinc-900 bg-[#ffe373] px-3 py-1 text-xs font-extrabold text-zinc-900">Step 1 of 4</span>
-          <button id="sfxToggleBtn" type="button" class="pop-btn rounded-full bg-white px-3 py-1 text-xs font-extrabold text-zinc-900">Sound: On</button>
+      <div class="flex items-center justify-between gap-3">
+        <div id="onboardDots" class="flex items-center gap-2" aria-label="Onboarding progress">
+          <span class="onboardDot h-2.5 w-7 rounded-full border-2 border-zinc-900 bg-[#7ce8b5] transition-all duration-300"></span>
+          <span class="onboardDot h-2.5 w-2.5 rounded-full border border-zinc-900/40 bg-[#ffe373]/70 transition-all duration-300"></span>
+          <span class="onboardDot h-2.5 w-2.5 rounded-full border border-zinc-900/40 bg-[#ff9f89]/60 transition-all duration-300"></span>
+          <span class="onboardDot h-2.5 w-2.5 rounded-full border border-zinc-900/40 bg-[#9bb7ff]/70 transition-all duration-300"></span>
         </div>
         <button id="closeSetupBtn" type="button" class="pop-btn rounded-full bg-white px-3.5 py-1 text-xs font-extrabold text-zinc-900">Skip</button>
       </div>
 
-      <div class="mt-3 h-2.5 w-full overflow-hidden rounded-full border-2 border-zinc-900 bg-white">
-        <div id="onboardProgressBar" class="h-full bg-[#7ce8b5] transition-all duration-300" style="width: 25%"></div>
-      </div>
-
       <div class="my-4 flex-1 flex items-center">
-        <!-- SLIDE 1: ANIMATED PINPUFF + WELCOME -->
-        <div data-slide="0" class="onboardSlide pop-card w-full rounded-3xl p-5 sm:p-8 text-center">
+        <!-- SLIDE 1: SPLASH ("Oracle") -> WELCOME ("Welcome to Oracle") -->
+        <div data-slide="0" class="onboardSlide pop-card w-full rounded-3xl p-6 sm:p-10 text-center">
           <div id="mascotOnboardSlot" class="oracle-float mx-auto flex h-28 w-28 items-center justify-center rounded-3xl border-2 border-zinc-900 bg-[#7ce8b5] shadow-[4px_4px_0_#18181b]"></div>
-          <h2 id="onboardTitle" class="mt-5 text-2xl font-black tracking-tight text-zinc-900 sm:text-3xl" style="text-wrap: balance;">Welcome to Oracle</h2>
-          <p class="mx-auto mt-2 max-w-lg text-sm font-semibold text-zinc-700">Turn any rough sketch, photo, or voice note into factory packaging, landed cost, and a 4-language RFQ.</p>
-          <div class="mt-4 flex flex-wrap justify-center gap-2 text-xs font-extrabold text-zinc-900">
-            <span class="rounded-full border-2 border-zinc-900 bg-[#ffe373] px-3 py-1">Android + iPad + Desktop</span>
-            <span class="rounded-full border-2 border-zinc-900 bg-[#9bb7ff] px-3 py-1">Portrait &amp; Landscape Ready</span>
+          <div id="splashWord" class="mt-4 text-sm font-black uppercase tracking-[0.22em] text-zinc-800 transition-opacity duration-300">Oracle</div>
+          <div id="welcomeReveal" class="mt-2 transition-all duration-500 ease-out">
+            <h2 id="onboardTitle" class="text-2xl font-black tracking-tight text-zinc-900 sm:text-3xl" style="text-wrap: balance;">Welcome to Oracle</h2>
+            <p class="mx-auto mt-2 max-w-md text-sm font-semibold text-zinc-700">Snap any item or sketch, wrap custom graphics in 3D, and export a factory-ready quote in seconds.</p>
           </div>
         </div>
 
         <!-- SLIDE 2: USE CASE 1 — OBJECT PHOTO + GRAPHIC TO MOCKUP -->
         <div data-slide="1" class="onboardSlide pop-card hidden w-full rounded-3xl p-5 sm:p-8">
-          <span class="rounded-full border-2 border-zinc-900 bg-[#7ce8b5] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Step 2 of 4 · Visual Reasoning</span>
+          <span class="rounded-full border-2 border-zinc-900 bg-[#7ce8b5] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Visual Studio</span>
           <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">Snap Any Object + Graphic -> Custom Merch</h2>
           <p class="mt-1 text-xs font-semibold text-zinc-700 sm:text-sm">Take a photo of a water bottle, mug, or sketch. Oracle identifies the object, wraps your graphic onto it, and builds the factory spec.</p>
           <div class="mt-4 grid items-center gap-4 sm:grid-cols-3">
@@ -382,7 +379,7 @@
         <!-- SLIDE 3: USE CASE 2 — VOICE WALKTHROUGH + SETUP RECOMMENDER -->
         <div data-slide="2" class="onboardSlide pop-card hidden w-full rounded-3xl p-5 sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="rounded-full border-2 border-zinc-900 bg-[#ff9f89] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Step 3 of 4 · Quick Recommender</span>
+            <span class="rounded-full border-2 border-zinc-900 bg-[#ff9f89] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Quick Recommender</span>
             <button id="playLyricsBtn" type="button" class="pop-btn rounded-full bg-[#ffe373] px-3 py-1 text-xs font-extrabold text-zinc-900">Play Voice Walkthrough</button>
           </div>
           <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">What Are You Making Today?</h2>
@@ -409,7 +406,7 @@
 
         <!-- SLIDE 4: BUILDER PROFILE & ACCESS -->
         <div data-slide="3" class="onboardSlide pop-card hidden w-full rounded-3xl p-5 sm:p-8">
-          <span class="rounded-full border-2 border-zinc-900 bg-[#9bb7ff] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Step 4 of 4 · Setup</span>
+          <span class="rounded-full border-2 border-zinc-900 bg-[#9bb7ff] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Workspace Setup</span>
           <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">Choose Your Builder Experience</h2>
           <div class="mt-3 space-y-3">
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">

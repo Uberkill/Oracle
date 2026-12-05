@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createMascotController } from "/js/mascot.js?v=1";
-import { createOnboarding } from "/js/onboarding.js?v=3";
+import { createOnboarding } from "/js/onboarding.js?v=4";
 import { isSfxEnabled, playSfx, setSfxEnabled } from "/js/sfx.js?v=1";
 
 const STORAGE_KEYS = {

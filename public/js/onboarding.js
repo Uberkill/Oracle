@@ -1,4 +1,4 @@
-import { isSfxEnabled, playSfx, setSfxEnabled } from "/js/sfx.js?v=1";
+import { playSfx } from "/js/sfx.js?v=1";
 
 const LYRIC_WORDS = [
   "Speak", "your", "idea", "in", "plain", "English,",
@@ -9,6 +9,7 @@ const LYRIC_WORDS = [
 export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setStage, runAnalyze }) {
   let slideIndex = 0;
   let lyricsTimer = null;
+  let splashTimer = null;
   let decisionAbort = null;
   let decisionSeq = 0;
   let recommendedPreset = null;
@@ -59,12 +60,40 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     }, 260);
   }
 
+  function runSplashIntro() {
+    if (splashTimer) {
+      clearTimeout(splashTimer);
+      splashTimer = null;
+    }
+    const splashWord = el("splashWord");
+    const welcome = el("welcomeReveal");
+    if (!splashWord || !welcome) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced) {
+      splashWord.classList.add("hidden");
+      welcome.classList.remove("opacity-0", "translate-y-3");
+      return;
+    }
+    splashWord.classList.remove("hidden", "opacity-0");
+    welcome.classList.add("opacity-0", "translate-y-3");
+    splashTimer = setTimeout(() => {
+      splashWord.classList.add("opacity-0");
+      welcome.classList.remove("opacity-0", "translate-y-3");
+      setTimeout(() => splashWord.classList.add("hidden"), 280);
+    }, 900);
+  }
+
   function renderSlide() {
-    el("onboardStepBadge").textContent = `Step ${slideIndex + 1} of 4`;
-    el("onboardProgressBar").style.width = `${((slideIndex + 1) / 4) * 100}%`;
-    const sfxLabel = isSfxEnabled() ? "On" : "Off";
-    el("sfxToggleBtn").textContent = `Sound: ${sfxLabel}`;
-    if (el("headerSfxBtn")) el("headerSfxBtn").textContent = `SFX: ${sfxLabel}`;
+    const dots = document.querySelectorAll(".onboardDot");
+    dots.forEach((dot, idx) => {
+      const active = idx === slideIndex;
+      dot.classList.toggle("w-7", active);
+      dot.classList.toggle("w-2.5", !active);
+      dot.classList.toggle("border-2", active);
+      dot.classList.toggle("border-zinc-900", active);
+      dot.classList.toggle("border", !active);
+      dot.classList.toggle("border-zinc-900/40", !active);
+    });
     for (const slide of document.querySelectorAll(".onboardSlide")) {
       slide.classList.toggle("hidden", Number(slide.dataset.slide) !== slideIndex);
     }
@@ -77,9 +106,14 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
   function open() {
     el("onboardingOverlay").classList.remove("hidden");
     renderSlide();
+    if (slideIndex === 0) runSplashIntro();
   }
 
   function close() {
+    if (splashTimer) {
+      clearTimeout(splashTimer);
+      splashTimer = null;
+    }
     stopLyrics();
     if (decisionAbort) decisionAbort.abort();
     el("onboardingOverlay").classList.add("hidden");
@@ -118,12 +152,6 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     }
   }
 
-  el("sfxToggleBtn").addEventListener("click", () => {
-    const next = !isSfxEnabled();
-    setSfxEnabled(next);
-    renderSlide();
-    if (next) playSfx("tap");
-  });
   el("playLyricsBtn").addEventListener("click", playLyrics);
   for (const btn of document.querySelectorAll(".goalDecisionBtn")) {
     btn.addEventListener("click", () => requestDecision(btn.dataset.goal));
