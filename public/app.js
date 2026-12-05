@@ -1,8 +1,15 @@
 import * as THREE from "three";
 
+const STORAGE_KEYS = {
+  creator: "oracle_creator_name",
+  accessCode: "oracle_access_code",
+};
+
 const state = {
+  stage: "idea",
   spec: null,
   cost: null,
+  mode: "demo",
   imageBase64: null,
   imageMimeType: null,
   imageWidthPx: null,
@@ -10,36 +17,65 @@ const state = {
   audioMimeType: null,
   artImg: null,
   inFlight: false,
+  creatorName: localStorage.getItem(STORAGE_KEYS.creator) || "",
+  accessCode: localStorage.getItem(STORAGE_KEYS.accessCode) || "",
 };
 
 const el = (id) => document.getElementById(id);
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get("demo") === "1") el("demoToggle").checked = true;
 
-let boxMesh = null;
-let boxTexture = null;
+let threeCtx = null;
 
-function initThree() {
+function isLightHex(hex) {
+  const clean = String(hex || "").replace("#", "");
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+}
+
+function resizeThree() {
+  if (!threeCtx) return;
+  const { mount, camera, renderer } = threeCtx;
+  const width = mount.clientWidth || 320;
+  const height = mount.clientHeight || 260;
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height);
+}
+
+function ensureThree() {
+  if (threeCtx) {
+    resizeThree();
+    return;
+  }
   const mount = el("threeMount");
+  const width = mount.clientWidth || 320;
+  const height = mount.clientHeight || 260;
+
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf5f5f4);
-  const camera = new THREE.PerspectiveCamera(40, mount.clientWidth / mount.clientHeight, 0.1, 100);
+  scene.background = new THREE.Color(0xeef2ff);
+  const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
   camera.position.set(2.4, 1.9, 3.1);
   camera.lookAt(0, 0, 0);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(mount.clientWidth, mount.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height);
+  mount.innerHTML = "";
   mount.appendChild(renderer.domElement);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-  const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.85);
   dir.position.set(3, 5, 4);
   scene.add(dir);
 
-  boxTexture = new THREE.CanvasTexture(el("packCanvas"));
-  boxMesh = new THREE.Mesh(
+  const boxTexture = new THREE.CanvasTexture(el("packCanvas"));
+  const boxMesh = new THREE.Mesh(
     new THREE.BoxGeometry(1.4, 1.4, 1.4),
-    new THREE.MeshStandardMaterial({ map: boxTexture, roughness: 0.55 })
+    new THREE.MeshStandardMaterial({ map: boxTexture, roughness: 0.5 })
   );
   scene.add(boxMesh);
 
@@ -51,7 +87,9 @@ function initThree() {
     lastX = e.clientX;
     lastY = e.clientY;
   });
-  window.addEventListener("pointerup", () => (dragging = false));
+  window.addEventListener("pointerup", () => {
+    dragging = false;
+  });
   window.addEventListener("pointermove", (e) => {
     if (!dragging) return;
     boxMesh.rotation.y += (e.clientX - lastX) * 0.01;
@@ -60,9 +98,15 @@ function initThree() {
     lastY = e.clientY;
   });
 
+  threeCtx = { mount, camera, renderer, boxMesh, boxTexture };
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => resizeThree()).observe(mount);
+  }
+  window.addEventListener("resize", resizeThree);
+
   function animate() {
     requestAnimationFrame(animate);
-    if (!dragging) boxMesh.rotation.y += 0.004;
+    if (!dragging && state.stage === "design") boxMesh.rotation.y += 0.004;
     renderer.render(scene, camera);
   }
   animate();
@@ -72,10 +116,14 @@ function drawPackagingCanvas() {
   const canvas = el("packCanvas");
   const ctx = canvas.getContext("2d");
   const color = state.spec?.boxColorHex || el("colorPicker").value || "#1E4D3B";
+  const lightBg = isLightHex(color);
+  const inkColor = lightBg ? "#18181B" : "#FFFFFF";
+  const frameColor = lightBg ? "rgba(24,24,27,0.28)" : "rgba(255,255,255,0.32)";
+
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.strokeStyle = frameColor;
   ctx.lineWidth = 4;
   ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
 
@@ -85,24 +133,48 @@ function drawPackagingCanvas() {
     const h = state.artImg.height * scale;
     ctx.drawImage(state.artImg, (canvas.width - w) / 2, (canvas.height - h) / 2 - 10, w, h);
   } else {
-    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.fillStyle = inkColor;
     ctx.font = "bold 18px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(state.spec?.productName || "Creator Artwork", canvas.width / 2, canvas.height / 2);
   }
 
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
-  ctx.font = "12px sans-serif";
+  ctx.fillStyle = inkColor;
+  ctx.font = "bold 12px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(`${(state.spec?.finish || "matte").toUpperCase()} · ${state.cost?.packagingType || "Packaging"}`, canvas.width / 2, canvas.height - 32);
+  ctx.fillText(
+    `${(state.spec?.finish || "matte").toUpperCase()} · ${state.cost?.packagingType || "Packaging"}`,
+    canvas.width / 2,
+    canvas.height - 32
+  );
 
-  if (boxTexture) boxTexture.needsUpdate = true;
+  if (threeCtx?.boxTexture) threeCtx.boxTexture.needsUpdate = true;
+}
+
+function syncCreatorUi() {
+  const badge = el("creatorBadge");
+  if (state.creatorName.trim()) {
+    badge.textContent = state.creatorName.trim();
+    badge.classList.remove("hidden");
+  } else {
+    badge.classList.add("hidden");
+  }
+  el("creatorNameInput").value = state.creatorName;
+  el("accessCodeInput").value = state.accessCode;
+}
+
+function formatRfq(rawRfq) {
+  if (!state.creatorName.trim()) return rawRfq;
+  return `Studio / Creator: ${state.creatorName.trim()}\n${rawRfq}`;
 }
 
 function renderResult(data) {
   state.spec = data.spec;
   state.cost = data.cost;
-  el("modeBadge").textContent = data.mode === "live" ? "Live Gemini" : "Demo Fixture";
+  state.mode = data.mode === "live" ? "live" : "demo";
+
+  el("modeBadge").textContent = state.mode === "live" ? "Live Gemini" : "Demo Fixture";
+  el("activeProductPill").textContent = data.spec.productName;
   el("summaryText").textContent = data.spec.plainEnglishSummary;
   el("qtySelect").value = String(data.spec.quantity);
   el("regionSelect").value = data.spec.region;
@@ -116,12 +188,12 @@ function renderResult(data) {
 
   el("moqTableBody").innerHTML = data.cost.moqComparison
     .map(
-      (r) => `<tr class="border-b border-stone-100 ${r.quantity === data.spec.quantity ? "font-semibold text-emerald-900" : ""}">
-        <td class="py-1">${r.quantity}</td>
-        <td>S$${r.unitMaterialSgd.toFixed(2)}</td>
-        <td>S$${r.setupPerUnitSgd.toFixed(2)}</td>
-        <td>S$${r.shippingPerUnitSgd.toFixed(2)}</td>
-        <td>S$${r.landedUnitSgd.toFixed(2)}</td>
+      (r) => `<tr class="border-b border-zinc-200 ${r.quantity === data.spec.quantity ? "bg-[#ffe373]/60 font-extrabold text-zinc-900" : ""}">
+        <td class="px-3 py-2">${r.quantity}</td>
+        <td class="px-3 py-2">S$${r.unitMaterialSgd.toFixed(2)}</td>
+        <td class="px-3 py-2">S$${r.setupPerUnitSgd.toFixed(2)}</td>
+        <td class="px-3 py-2">S$${r.shippingPerUnitSgd.toFixed(2)}</td>
+        <td class="px-3 py-2">S$${r.landedUnitSgd.toFixed(2)}</td>
       </tr>`
     )
     .join("");
@@ -133,8 +205,33 @@ function renderResult(data) {
     el("preflightList").appendChild(li);
   }
 
-  el("rfqBox").textContent = data.rfq;
+  el("rfqBox").textContent = formatRfq(data.rfq);
   drawPackagingCanvas();
+}
+
+async function setStage(nextStage) {
+  if (!["idea", "design", "factory"].includes(nextStage)) return;
+  if (nextStage !== "idea" && !state.spec && !state.inFlight) {
+    await runAnalyze("keychain_pin", nextStage);
+    return;
+  }
+
+  state.stage = nextStage;
+  for (const name of ["idea", "design", "factory"]) {
+    el(`stage-${name}`).classList.toggle("hidden", name !== nextStage);
+  }
+  for (const tab of document.querySelectorAll(".stageTab")) {
+    const active = tab.dataset.stage === nextStage;
+    tab.classList.toggle("step-pill-active", active);
+    tab.classList.toggle("bg-white", !active);
+  }
+  if (nextStage === "design") {
+    requestAnimationFrame(() => {
+      ensureThree();
+      drawPackagingCanvas();
+    });
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 async function recalcCost() {
@@ -144,24 +241,33 @@ async function recalcCost() {
   state.spec.finish = el("finishSelect").value;
   state.spec.boxColorHex = el("colorPicker").value;
   state.spec.rfqLanguage = el("langSelect").value;
-  const res = await fetch("/api/cost", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(state.spec),
-  });
-  if (res.ok) renderResult({ mode: el("modeBadge").textContent === "Live Gemini" ? "live" : "demo", ...(await res.json()) });
+  try {
+    const res = await fetch("/api/cost", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state.spec),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Cost recalculation failed");
+    renderResult({ mode: state.mode, ...data });
+  } catch (err) {
+    el("statusLine").textContent = err.message;
+  }
 }
 
-async function runAnalyze(preset = null) {
+async function runAnalyze(preset = null, targetStage = "design") {
   if (state.inFlight) return;
   state.inFlight = true;
   el("analyzeBtn").disabled = true;
-  el("statusLine").textContent = "Analyzing...";
+  el("statusLine").textContent = "Generating specification...";
   try {
     const isDemo = el("demoToggle").checked || Boolean(preset);
+    const headers = { "Content-Type": "application/json" };
+    if (state.accessCode.trim()) headers["x-demo-access"] = state.accessCode.trim();
+
     const res = await fetch(`/api/analyze${isDemo ? "?demo=1" : ""}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
         preset,
         demo: isDemo,
@@ -176,7 +282,8 @@ async function runAnalyze(preset = null) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Request failed");
     renderResult(data);
-    el("statusLine").textContent = data.notice || "Done.";
+    el("statusLine").textContent = data.notice || "Specification ready.";
+    await setStage(targetStage);
   } catch (err) {
     el("statusLine").textContent = err.message;
   } finally {
@@ -188,8 +295,10 @@ async function runAnalyze(preset = null) {
 el("fileInput").addEventListener("change", (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
+  const objectUrl = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => {
+    URL.revokeObjectURL(objectUrl);
     state.imageWidthPx = img.width;
     const maxDim = 1024;
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
@@ -203,9 +312,25 @@ el("fileInput").addEventListener("change", (e) => {
     state.artImg = img;
     el("artPreview").src = dataUrl;
     el("previewBox").classList.remove("hidden");
+    el("clearArtBtn").classList.remove("hidden");
     drawPackagingCanvas();
   };
-  img.src = URL.createObjectURL(file);
+  img.onerror = () => {
+    URL.revokeObjectURL(objectUrl);
+    el("statusLine").textContent = "Could not load selected image.";
+  };
+  img.src = objectUrl;
+});
+
+el("clearArtBtn").addEventListener("click", () => {
+  state.imageBase64 = null;
+  state.imageMimeType = null;
+  state.imageWidthPx = null;
+  state.artImg = null;
+  el("fileInput").value = "";
+  el("previewBox").classList.add("hidden");
+  el("clearArtBtn").classList.add("hidden");
+  drawPackagingCanvas();
 });
 
 let recorder = null;
@@ -213,57 +338,112 @@ let chunks = [];
 el("micBtn").addEventListener("click", async () => {
   if (recorder && recorder.state === "recording") {
     recorder.stop();
-    el("micBtn").textContent = "Record Voice (Gemini Audio)";
+    el("micBtn").textContent = "Record Voice";
     return;
   }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
-  recorder = new MediaRecorder(stream, { mimeType: mime });
-  chunks = [];
-  recorder.ondataavailable = (ev) => chunks.push(ev.data);
-  recorder.onstop = () => {
-    const blob = new Blob(chunks, { type: mime });
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      state.audioBase64 = String(reader.result).split(",")[1];
-      state.audioMimeType = mime;
-      el("micStatus").textContent = `Audio ready (${Math.round(blob.size / 1024)} KB)`;
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    el("micStatus").textContent = "Voice recording unavailable in this browser.";
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = MediaRecorder.isTypeSupported("audio/webm")
+      ? "audio/webm"
+      : MediaRecorder.isTypeSupported("audio/mp4")
+        ? "audio/mp4"
+        : "";
+    recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    chunks = [];
+    recorder.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunks.push(ev.data);
     };
-    reader.readAsDataURL(blob);
-    stream.getTracks().forEach((t) => t.stop());
-  };
-  recorder.start();
-  el("micBtn").textContent = "Stop Recording";
-  el("micStatus").textContent = "Listening...";
+    recorder.onstop = () => {
+      const type = mime || recorder.mimeType || "audio/webm";
+      const blob = new Blob(chunks, { type });
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        state.audioBase64 = String(reader.result).split(",")[1];
+        state.audioMimeType = type;
+        el("micStatus").textContent = `Audio ready (${Math.round(blob.size / 1024)} KB)`;
+      };
+      reader.readAsDataURL(blob);
+      stream.getTracks().forEach((t) => t.stop());
+    };
+    recorder.start();
+    el("micBtn").textContent = "Stop Recording";
+    el("micStatus").textContent = "Listening...";
+  } catch {
+    el("micStatus").textContent = "Microphone access denied or unavailable.";
+  }
 });
 
 for (const btn of document.querySelectorAll(".presetBtn")) {
-  btn.addEventListener("click", () => runAnalyze(btn.dataset.preset));
+  btn.addEventListener("click", () => runAnalyze(btn.dataset.preset, "design"));
 }
 for (const chip of document.querySelectorAll(".chipBtn")) {
-  chip.addEventListener("click", () => (el("constraintsInput").value = chip.dataset.text));
+  chip.addEventListener("click", () => {
+    el("constraintsInput").value = chip.dataset.text;
+  });
+}
+for (const tab of document.querySelectorAll(".stageTab, .stageJump")) {
+  tab.addEventListener("click", () => setStage(tab.dataset.stage));
 }
 for (const id of ["qtySelect", "regionSelect", "finishSelect", "colorPicker", "langSelect"]) {
   el(id).addEventListener("change", recalcCost);
 }
-el("analyzeBtn").addEventListener("click", () => runAnalyze(null));
+el("analyzeBtn").addEventListener("click", () => runAnalyze(null, "design"));
+
 el("copyRfqBtn").addEventListener("click", async () => {
-  await navigator.clipboard.writeText(el("rfqBox").textContent);
-  el("copyRfqBtn").textContent = "Copied";
-  setTimeout(() => (el("copyRfqBtn").textContent = "Copy RFQ"), 1500);
+  try {
+    await navigator.clipboard.writeText(el("rfqBox").textContent);
+    el("copyRfqBtn").textContent = "Copied";
+    setTimeout(() => {
+      el("copyRfqBtn").textContent = "Copy RFQ";
+    }, 1500);
+  } catch {
+    el("copyRfqBtn").textContent = "Copy Failed";
+    setTimeout(() => {
+      el("copyRfqBtn").textContent = "Copy RFQ";
+    }, 1500);
+  }
 });
+
 el("downloadSvgBtn").addEventListener("click", () => {
   const d = state.spec?.dimensionsMm || { w: 60, h: 60, d: 20 };
+  const label = state.creatorName.trim() ? `${state.creatorName.trim()} — ` : "";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
   <rect x="20" y="20" width="280" height="200" fill="none" stroke="#111" stroke-width="2"/>
   <rect x="60" y="50" width="200" height="140" fill="none" stroke="#dc2626" stroke-dasharray="6 4" stroke-width="1.5"/>
-  <text x="160" y="125" font-family="sans-serif" font-size="12" text-anchor="middle">${d.w} x ${d.h} x ${d.d} mm Dieline</text>
+  <text x="160" y="125" font-family="sans-serif" font-size="12" text-anchor="middle">${label}${d.w} x ${d.h} x ${d.d} mm Dieline</text>
 </svg>`;
+  const blobUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  a.href = blobUrl;
   a.download = "oracle-dieline.svg";
   a.click();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 });
 
-initThree();
-runAnalyze("keychain_pin");
+el("openSetupBtn").addEventListener("click", () => {
+  el("setupModal").classList.remove("hidden");
+  el("setupModal").classList.add("flex");
+});
+el("closeSetupBtn").addEventListener("click", () => {
+  el("setupModal").classList.add("hidden");
+  el("setupModal").classList.remove("flex");
+});
+el("saveSetupBtn").addEventListener("click", () => {
+  state.creatorName = el("creatorNameInput").value.trim();
+  state.accessCode = el("accessCodeInput").value.trim();
+  localStorage.setItem(STORAGE_KEYS.creator, state.creatorName);
+  localStorage.setItem(STORAGE_KEYS.accessCode, state.accessCode);
+  syncCreatorUi();
+  if (state.spec && state.cost) {
+    el("rfqBox").textContent = formatRfq(el("rfqBox").textContent.replace(/^Studio \/ Creator: .*\n/, ""));
+  }
+  el("setupModal").classList.add("hidden");
+  el("setupModal").classList.remove("flex");
+});
+
+syncCreatorUi();
+setStage("idea");

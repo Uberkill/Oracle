@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
   <title>Oracle — Idea-to-Factory Workbench</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script type="importmap">
@@ -12,141 +13,291 @@
       }
     }
   </script>
+  <style>
+    :root {
+      --bg-cream: #fffbf2;
+      --ink: #18181b;
+      --mint: #7ce8b5;
+      --peach: #ff9f89;
+      --butter: #ffe373;
+      --sky: #9bb7ff;
+    }
+    body {
+      background-color: var(--bg-cream);
+      color: var(--ink);
+    }
+    .pop-card {
+      background-color: #ffffff;
+      border: 2px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .pop-btn {
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+    }
+    .pop-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .pop-btn:active:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+    .step-pill-active {
+      background-color: var(--butter);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+  </style>
 </head>
-<body class="bg-stone-50 text-stone-900 antialiased">
-  <header class="border-b border-stone-200 bg-white">
-    <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-      <div>
-        <h1 class="text-xl font-bold tracking-tight text-stone-900">Oracle</h1>
-        <p class="text-xs text-stone-600">Keep your art. Automate the factory math, packaging, and regional RFQ.</p>
+<body class="min-h-screen antialiased">
+  <header class="border-b-2 border-zinc-900 bg-white">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg border-2 border-zinc-900 bg-[#7ce8b5] font-black text-zinc-900 shadow-[2px_2px_0_#18181b]">O</span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight text-zinc-900">Oracle</h1>
+            <span id="creatorBadge" class="hidden rounded-full border border-zinc-900 bg-[#ffe373] px-2 py-0.5 text-[11px] font-bold text-zinc-900"></span>
+          </div>
+          <p class="text-xs font-medium text-zinc-700">Turn an idea into packaging, landed cost, and a factory RFQ.</p>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <label class="flex items-center gap-1.5 rounded-md border border-stone-300 bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-800">
-          <input id="demoToggle" type="checkbox" class="h-3.5 w-3.5 accent-emerald-800" />
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="openSetupBtn" type="button" class="pop-btn rounded-lg bg-[#9bb7ff] px-3 py-1.5 text-xs font-bold text-zinc-900">
+          Setup / Access
+        </button>
+        <label class="flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-zinc-900 bg-[#fffbf2] px-2.5 py-1.5 text-xs font-bold text-zinc-900">
+          <input id="demoToggle" type="checkbox" class="h-3.5 w-3.5 accent-zinc-900" />
           Demo Mode
         </label>
+        <span id="modeBadge" class="rounded-lg border-2 border-zinc-900 bg-[#ffe373] px-2.5 py-1.5 text-xs font-bold text-zinc-900">Ready</span>
       </div>
     </div>
+
+    <nav aria-label="Workflow stages" class="border-t-2 border-zinc-900 bg-[#fffbf2]">
+      <div class="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-stage="idea" class="stageTab step-pill-active rounded-full border-2 border-zinc-900 px-3.5 py-1 text-xs font-extrabold text-zinc-900">
+            1. Idea
+          </button>
+          <span class="text-xs font-bold text-zinc-500">/</span>
+          <button type="button" data-stage="design" class="stageTab rounded-full border-2 border-zinc-900 bg-white px-3.5 py-1 text-xs font-extrabold text-zinc-900">
+            2. Design Studio
+          </button>
+          <span class="text-xs font-bold text-zinc-500">/</span>
+          <button type="button" data-stage="factory" class="stageTab rounded-full border-2 border-zinc-900 bg-white px-3.5 py-1 text-xs font-extrabold text-zinc-900">
+            3. Factory &amp; RFQ
+          </button>
+        </div>
+        <span id="activeProductPill" class="hidden rounded-full border border-zinc-900 bg-[#7ce8b5] px-2.5 py-0.5 text-[11px] font-bold text-zinc-900 sm:inline-block">No spec yet</span>
+      </div>
+    </nav>
   </header>
 
-  <main class="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-12">
-    <section class="space-y-4 md:col-span-5">
-      <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-700">1. Upload Art or Snap Photo</h2>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <label class="cursor-pointer rounded-lg bg-emerald-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800">
-            Camera / Upload Art
-            <input id="fileInput" type="file" accept="image/*" capture="environment" class="hidden" />
-          </label>
-          <button data-preset="keychain_pin" class="presetBtn rounded-lg border border-stone-300 px-2.5 py-2 text-xs font-medium hover:bg-stone-100">Sample: Keychain</button>
-          <button data-preset="print_book" class="presetBtn rounded-lg border border-stone-300 px-2.5 py-2 text-xs font-medium hover:bg-stone-100">Sample: Art Print</button>
-          <button data-preset="boxed_merch" class="presetBtn rounded-lg border border-stone-300 px-2.5 py-2 text-xs font-medium hover:bg-stone-100">Sample: Bottle</button>
+  <main class="mx-auto max-w-5xl px-4 py-6">
+    <!-- STAGE 1: START WITH AN IDEA -->
+    <section id="stage-idea" class="space-y-5">
+      <div class="pop-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span class="inline-block rounded-full border-2 border-zinc-900 bg-[#ffe373] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-zinc-900">Step 1 of 3</span>
+            <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-zinc-900" style="text-wrap: balance;">Start with an idea, sketch, or voice note</h2>
+            <p class="mt-1 max-w-2xl text-sm font-medium text-zinc-700">No manufacturing jargon required. Upload art, speak your goal, or launch a starter template.</p>
+          </div>
         </div>
-        <div id="previewBox" class="mt-3 hidden rounded-lg border border-stone-200 bg-stone-50 p-2">
-          <img id="artPreview" alt="Uploaded artwork preview" class="mx-auto max-h-40 rounded object-contain" />
-        </div>
-      </div>
 
-      <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-700">2. Speak or Type Goals (No Jargon)</h2>
-        <div class="mt-3 flex items-center gap-2">
-          <button id="micBtn" type="button" class="rounded-lg border border-stone-300 bg-stone-100 px-3 py-2 text-xs font-semibold text-stone-900 hover:bg-stone-200">
-            Record Voice (Gemini Audio)
+        <div class="mt-5 grid gap-4 md:grid-cols-2">
+          <div class="rounded-xl border-2 border-zinc-900 bg-[#e8f8f0] p-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wide text-zinc-900">Visual Input (Optional)</h3>
+            <p class="mt-1 text-xs font-medium text-zinc-700">Snap a product photo on mobile or upload an illustration.</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <label class="pop-btn inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#7ce8b5] px-3.5 py-2 text-xs font-extrabold text-zinc-900">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Camera / Upload Art
+                <input id="fileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <button id="clearArtBtn" type="button" class="hidden rounded-lg border-2 border-zinc-900 bg-white px-2.5 py-2 text-xs font-bold text-zinc-900">Remove</button>
+            </div>
+            <div id="previewBox" class="mt-3 hidden rounded-lg border-2 border-zinc-900 bg-white p-2">
+              <img id="artPreview" alt="Uploaded artwork preview" class="mx-auto max-h-40 rounded object-contain" />
+            </div>
+          </div>
+
+          <div class="rounded-xl border-2 border-zinc-900 bg-[#fff0ec] p-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wide text-zinc-900">Voice or Plain-English Goal</h3>
+            <p class="mt-1 text-xs font-medium text-zinc-700">Describe quantity, finish, region, and target budget.</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button id="micBtn" type="button" class="pop-btn inline-flex items-center gap-2 rounded-lg bg-[#ff9f89] px-3.5 py-2 text-xs font-extrabold text-zinc-900">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+                Record Voice
+              </button>
+              <span id="micStatus" class="text-xs font-bold text-zinc-800"></span>
+            </div>
+            <textarea id="constraintsInput" rows="3" class="mt-3 w-full rounded-lg border-2 border-zinc-900 bg-white p-2.5 text-sm font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-900" placeholder='e.g. "300 enamel pins, matte sage green, Malaysia, under $3.50"'></textarea>
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button type="button" class="chipBtn rounded-full border border-zinc-900 bg-[#ffe373] px-2.5 py-1 text-xs font-bold text-zinc-900 hover:bg-amber-300" data-text="300 units, forest green matte, Malaysia">300 pcs · Forest Green</button>
+              <button type="button" class="chipBtn rounded-full border border-zinc-900 bg-[#ffe373] px-2.5 py-1 text-xs font-bold text-zinc-900 hover:bg-amber-300" data-text="500 units, kraft finish, under $4, China">500 pcs · Kraft · &lt;$4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-zinc-900 pt-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wide text-zinc-700">Quick Starters:</span>
+            <button data-preset="keychain_pin" type="button" class="presetBtn pop-btn rounded-lg bg-[#fffbf2] px-3 py-1.5 text-xs font-bold text-zinc-900">Enamel Pin</button>
+            <button data-preset="print_book" type="button" class="presetBtn pop-btn rounded-lg bg-[#fffbf2] px-3 py-1.5 text-xs font-bold text-zinc-900">Art Print</button>
+            <button data-preset="boxed_merch" type="button" class="presetBtn pop-btn rounded-lg bg-[#fffbf2] px-3 py-1.5 text-xs font-bold text-zinc-900">Boxed Bottle</button>
+          </div>
+          <button id="analyzeBtn" type="button" class="pop-btn rounded-xl bg-[#7ce8b5] px-5 py-2.5 text-sm font-extrabold text-zinc-900 disabled:opacity-50">
+            Build Design &amp; Spec
           </button>
-          <span id="micStatus" class="text-xs text-stone-600"></span>
         </div>
-        <textarea id="constraintsInput" rows="3" class="mt-3 w-full rounded-lg border border-stone-300 p-2.5 text-sm text-stone-900 focus:border-emerald-800 focus:outline-none" placeholder='e.g. "300 keychains, forest green matte box, under $4 landed, Malaysia or China"'></textarea>
-        <div class="mt-3 flex flex-wrap gap-1.5">
-          <button type="button" class="chipBtn rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-700 hover:bg-stone-200" data-text="300 units, forest green matte">300 pcs · Forest Green</button>
-          <button type="button" class="chipBtn rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-700 hover:bg-stone-200" data-text="500 units, kraft finish, under $4">500 pcs · Kraft · &lt;$4</button>
-        </div>
-        <button id="analyzeBtn" type="button" class="mt-4 w-full rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 disabled:opacity-50">
-          Generate Factory Spec &amp; Packaging
-        </button>
-        <p id="statusLine" class="mt-2 text-xs text-stone-600"></p>
+        <p id="statusLine" class="mt-2 text-xs font-bold text-zinc-800"></p>
       </div>
     </section>
 
-    <section class="space-y-4 md:col-span-7">
-      <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+    <!-- STAGE 2: DESIGN STUDIO -->
+    <section id="stage-design" class="hidden space-y-5">
+      <div class="grid gap-5 md:grid-cols-12">
+        <div class="pop-card rounded-2xl p-4 md:col-span-5">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full border-2 border-zinc-900 bg-[#ffe373] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-zinc-900">Step 2 of 3</span>
+            <button type="button" data-stage="idea" class="stageJump text-xs font-bold text-zinc-700 underline">Edit Idea</button>
+          </div>
+          <h2 class="mt-2 text-lg font-extrabold text-zinc-900">Design &amp; Packaging Controls</h2>
+          <p id="summaryText" class="mt-1 text-xs font-medium text-zinc-700">Loading specification...</p>
+
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <label class="text-xs font-extrabold text-zinc-900">Quantity (MOQ)
+              <select id="qtySelect" class="mt-1 w-full rounded-lg border-2 border-zinc-900 bg-white p-2 text-xs font-bold text-zinc-900">
+                <option value="100">100 pcs</option>
+                <option value="300" selected>300 pcs</option>
+                <option value="500">500 pcs</option>
+                <option value="1000">1000 pcs</option>
+              </select>
+            </label>
+            <label class="text-xs font-extrabold text-zinc-900">Factory Region
+              <select id="regionSelect" class="mt-1 w-full rounded-lg border-2 border-zinc-900 bg-white p-2 text-xs font-bold text-zinc-900">
+                <option value="sg_my">SG / MY Local</option>
+                <option value="sea">SEA (ID / VN)</option>
+                <option value="china">China</option>
+              </select>
+            </label>
+            <label class="text-xs font-extrabold text-zinc-900">Surface Finish
+              <select id="finishSelect" class="mt-1 w-full rounded-lg border-2 border-zinc-900 bg-white p-2 text-xs font-bold text-zinc-900">
+                <option value="matte">Matte</option>
+                <option value="gloss">Gloss</option>
+                <option value="kraft">Kraft</option>
+              </select>
+            </label>
+            <label class="text-xs font-extrabold text-zinc-900">Box Color
+              <input id="colorPicker" type="color" value="#1E4D3B" class="mt-1 h-9 w-full cursor-pointer rounded-lg border-2 border-zinc-900 bg-white p-0.5" />
+            </label>
+          </div>
+
+          <div class="mt-4 rounded-xl border-2 border-zinc-900 bg-[#fff0ec] p-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wide text-zinc-900">DFM Preflight Checks</h3>
+            <ul id="preflightList" class="mt-1.5 space-y-1 text-xs font-semibold text-zinc-900"></ul>
+          </div>
+
+          <button type="button" data-stage="factory" class="stageJump pop-btn mt-4 w-full rounded-xl bg-[#7ce8b5] px-4 py-2.5 text-sm font-extrabold text-zinc-900">
+            Continue to Cost &amp; Factory RFQ
+          </button>
+        </div>
+
+        <div class="pop-card rounded-2xl p-4 md:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-zinc-900">Live 2D Print &amp; 3D Box</h2>
+              <p class="text-xs font-medium text-zinc-700">Drag the 3D box to inspect wrap and finish.</p>
+            </div>
+            <button id="downloadSvgBtn" type="button" class="pop-btn rounded-lg bg-[#9bb7ff] px-3 py-1.5 text-xs font-extrabold text-zinc-900">Download Dieline (.svg)</button>
+          </div>
+          <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <canvas id="packCanvas" width="320" height="320" class="w-full rounded-xl border-2 border-zinc-900 bg-white"></canvas>
+            <div id="threeMount" class="h-64 w-full rounded-xl border-2 border-zinc-900 bg-[#eef2ff] sm:h-auto sm:min-h-[260px]"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 3: FACTORY COST & RFQ -->
+    <section id="stage-factory" class="hidden space-y-5">
+      <div class="pop-card rounded-2xl p-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-700">3. Sourcing Sheet &amp; Landed Cost</h2>
-          <span id="modeBadge" class="rounded bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">Ready</span>
-        </div>
-        <p id="summaryText" class="mt-2 text-sm text-stone-700">Upload art or click a sample to calculate manufacturing specs and landed cost.</p>
-
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <label class="text-xs font-medium text-stone-700">Quantity
-            <select id="qtySelect" class="mt-1 w-full rounded border border-stone-300 bg-white p-1.5 text-xs">
-              <option value="100">100</option>
-              <option value="300" selected>300</option>
-              <option value="500">500</option>
-              <option value="1000">1000</option>
-            </select>
-          </label>
-          <label class="text-xs font-medium text-stone-700">Region
-            <select id="regionSelect" class="mt-1 w-full rounded border border-stone-300 bg-white p-1.5 text-xs">
-              <option value="sg_my">SG / MY Local</option>
-              <option value="sea">SEA (ID / VN)</option>
-              <option value="china">China</option>
-            </select>
-          </label>
-          <label class="text-xs font-medium text-stone-700">Finish
-            <select id="finishSelect" class="mt-1 w-full rounded border border-stone-300 bg-white p-1.5 text-xs">
-              <option value="matte">Matte</option>
-              <option value="gloss">Gloss</option>
-              <option value="kraft">Kraft</option>
-            </select>
-          </label>
-          <label class="text-xs font-medium text-stone-700">Box Color
-            <input id="colorPicker" type="color" value="#1E4D3B" class="mt-1 h-8 w-full cursor-pointer rounded border border-stone-300 bg-white p-0.5" />
-          </label>
+          <div>
+            <span class="rounded-full border-2 border-zinc-900 bg-[#ffe373] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-zinc-900">Step 3 of 3</span>
+            <h2 class="mt-1.5 text-xl font-extrabold text-zinc-900">Sourcing Sheet &amp; Landed Cost</h2>
+          </div>
+          <button type="button" data-stage="design" class="stageJump pop-btn rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-zinc-900">Back to Design</button>
         </div>
 
-        <div id="costGrid" class="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-stone-100 p-3 text-center">
-          <div><div class="text-xs text-stone-600">Est. Unit Landed</div><div id="unitCostVal" class="text-lg font-bold text-stone-900">-</div></div>
-          <div><div class="text-xs text-stone-600">Tooling / Setup</div><div id="toolingVal" class="text-lg font-bold text-stone-900">-</div></div>
-          <div><div class="text-xs text-stone-600">Total Batch</div><div id="totalCostVal" class="text-lg font-bold text-stone-900">-</div></div>
+        <div id="costGrid" class="mt-4 grid gap-3 sm:grid-cols-3">
+          <div class="rounded-xl border-2 border-zinc-900 bg-[#7ce8b5] p-3 text-center">
+            <div class="text-xs font-extrabold uppercase text-zinc-900">Est. Unit Landed</div>
+            <div id="unitCostVal" class="mt-0.5 text-2xl font-black text-zinc-900">-</div>
+          </div>
+          <div class="rounded-xl border-2 border-zinc-900 bg-[#ffe373] p-3 text-center">
+            <div class="text-xs font-extrabold uppercase text-zinc-900">Tooling / Setup</div>
+            <div id="toolingVal" class="mt-0.5 text-2xl font-black text-zinc-900">-</div>
+          </div>
+          <div class="rounded-xl border-2 border-zinc-900 bg-[#9bb7ff] p-3 text-center">
+            <div class="text-xs font-extrabold uppercase text-zinc-900">Total Batch</div>
+            <div id="totalCostVal" class="mt-0.5 text-2xl font-black text-zinc-900">-</div>
+          </div>
         </div>
 
-        <div class="mt-3 overflow-x-auto">
+        <div class="mt-4 overflow-x-auto rounded-xl border-2 border-zinc-900">
           <table class="w-full text-left text-xs">
-            <thead><tr class="border-b border-stone-200 text-stone-600"><th class="py-1">MOQ</th><th>Material</th><th>Setup/pc</th><th>Ship/pc</th><th>Landed/pc</th></tr></thead>
-            <tbody id="moqTableBody"></tbody>
+            <thead class="bg-[#fffbf2] text-zinc-900">
+              <tr class="border-b-2 border-zinc-900"><th class="px-3 py-2 font-extrabold">MOQ</th><th class="px-3 py-2 font-extrabold">Material</th><th class="px-3 py-2 font-extrabold">Setup/pc</th><th class="px-3 py-2 font-extrabold">Ship/pc</th><th class="px-3 py-2 font-extrabold">Landed/pc</th></tr>
+            </thead>
+            <tbody id="moqTableBody" class="bg-white"></tbody>
           </table>
         </div>
-
-        <ul id="preflightList" class="mt-3 space-y-1 text-xs text-stone-700"></ul>
       </div>
 
-      <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-700">4. Packaging Preview &amp; Dieline</h2>
-          <button id="downloadSvgBtn" type="button" class="rounded border border-stone-300 px-2.5 py-1 text-xs font-medium hover:bg-stone-100">Download Dieline (.svg)</button>
-        </div>
-        <div class="mt-3 grid gap-3 sm:grid-cols-2">
-          <canvas id="packCanvas" width="320" height="320" class="w-full rounded-lg border border-stone-200 bg-stone-50"></canvas>
-          <div id="threeMount" class="h-64 w-full rounded-lg border border-stone-200 bg-stone-100"></div>
-        </div>
-      </div>
-
-      <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+      <div class="pop-card rounded-2xl p-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-700">5. Direct Manufacturer RFQ</h2>
+          <h2 class="text-lg font-extrabold text-zinc-900">Direct Manufacturer RFQ</h2>
           <div class="flex items-center gap-2">
-            <select id="langSelect" class="rounded border border-stone-300 bg-white px-2 py-1 text-xs">
+            <select id="langSelect" class="rounded-lg border-2 border-zinc-900 bg-white px-2.5 py-1.5 text-xs font-bold text-zinc-900">
               <option value="en">English</option>
               <option value="zh">Mandarin</option>
               <option value="ms">Bahasa Melayu</option>
               <option value="id">Bahasa Indonesia</option>
             </select>
-            <button id="copyRfqBtn" type="button" class="rounded bg-emerald-900 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-800">Copy RFQ</button>
+            <button id="copyRfqBtn" type="button" class="pop-btn rounded-lg bg-[#7ce8b5] px-3.5 py-1.5 text-xs font-extrabold text-zinc-900">Copy RFQ</button>
           </div>
         </div>
-        <pre id="rfqBox" class="mt-3 whitespace-pre-wrap rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-800"></pre>
+        <pre id="rfqBox" class="mt-3 whitespace-pre-wrap rounded-xl border-2 border-zinc-900 bg-[#fffbf2] p-3.5 text-xs font-medium text-zinc-900"></pre>
       </div>
     </section>
   </main>
+
+  <!-- LIGHTWEIGHT SETUP / ACCESS MODAL -->
+  <div id="setupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-900/50 p-4">
+    <div class="pop-card w-full max-w-md rounded-2xl p-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-extrabold text-zinc-900">Workspace Setup</h2>
+        <button id="closeSetupBtn" type="button" class="rounded-lg border-2 border-zinc-900 bg-white px-2.5 py-1 text-xs font-extrabold text-zinc-900">Close</button>
+      </div>
+      <p class="mt-1 text-xs font-medium text-zinc-700">Set your studio name or enter a team access code for live Gemini analysis.</p>
+      <div class="mt-4 space-y-3">
+        <label class="block text-xs font-extrabold text-zinc-900">Creator / Studio Name (Optional)
+          <input id="creatorNameInput" type="text" placeholder="e.g. Studio Kiko" class="mt-1 w-full rounded-lg border-2 border-zinc-900 bg-white px-3 py-2 text-xs font-semibold text-zinc-900" />
+        </label>
+        <label class="block text-xs font-extrabold text-zinc-900">Live AI Access Code (Optional)
+          <input id="accessCodeInput" type="password" placeholder="Leave blank for Guest Demo" class="mt-1 w-full rounded-lg border-2 border-zinc-900 bg-white px-3 py-2 text-xs font-semibold text-zinc-900" />
+        </label>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="saveSetupBtn" type="button" class="pop-btn rounded-lg bg-[#7ce8b5] px-4 py-2 text-xs font-extrabold text-zinc-900">Save Workspace</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="/app.js"></script>
 </body>
