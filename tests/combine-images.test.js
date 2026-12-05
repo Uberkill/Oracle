@@ -61,12 +61,34 @@ assert.ok(data.generatedImageBase64 && data.generatedImageBase64.length > 200, "
 const outPath = process.env.OUT_IMAGE_PATH || "combined-bottle-output";
 writeFileSync(outPath, Buffer.from(data.generatedImageBase64, "base64"));
 
+// 4. Single-photo mode: take 1 photo of an item, Oracle invents graphics + spec
+const singleRes = await fetch(`${baseUrl}/api/analyze`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    images: [{ base64: bottlePhotoStubPng, mimeType: "image/png" }],
+    imageWidthPx: 800,
+    constraints: "This is a plain water bottle photo, invent a fun merch graphic and spec for me",
+    generateImage: true,
+  }),
+});
+assert.equal(singleRes.status, 200, "Expected HTTP 200 for 1-photo mode");
+const singleData = await singleRes.json();
+assert.equal(singleData.mode, "live", `Expected live mode for 1-photo, got ${singleData.mode}`);
+assert.ok(singleData.spec?.detectedObject, "Expected detectedObject in 1-photo mode");
+assert.ok(singleData.generatedImageBase64, "Expected generated mockup in 1-photo mode");
+
 console.log({
-  mode: data.mode,
-  detectedObject: data.spec.detectedObject,
-  printZone: data.spec.printZone,
-  category: data.spec.category,
-  unitLandedSgd: data.cost.selected.landedUnitSgd,
-  generatedSource: data.generatedImageSource,
-  generatedMime: data.generatedImageMimeType,
+  twoPhoto: {
+    mode: data.mode,
+    detectedObject: data.spec.detectedObject,
+    category: data.spec.category,
+    generatedSource: data.generatedImageSource,
+  },
+  singlePhoto: {
+    mode: singleData.mode,
+    detectedObject: singleData.spec.detectedObject,
+    productName: singleData.spec.productName,
+    generatedSource: singleData.generatedImageSource,
+  },
 });
