@@ -8,7 +8,7 @@ import {
   drawSampleCanvas,
   buildDielineSvg,
 } from "/js/sample-art.js?v=1";
-import { createStudio3D, inferShapeFromSpec } from "/js/studio-3d.js?v=1";
+import { createStudio3D, getShapeUvAspect, inferShapeFromSpec } from "/js/studio-3d.js?v=2";
 import { isSfxEnabled, playSfx, setSfxEnabled } from "/js/sfx.js?v=1";
 
 const STORAGE_KEYS = {
@@ -29,6 +29,8 @@ const state = {
   audioBase64: null,
   audioMimeType: null,
   artImg: null,
+  artLayers: [],
+  activeLayerId: null,
   baseShape: "auto",
   artSizePct: 75,
   artOffsetX: 0,
@@ -87,20 +89,36 @@ function drawPackagingCanvas() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  const pct = Number(state.artSizePct) || 75;
-  const targetBox = Math.round(240 * (pct / 100));
-  const isBottle = inferShapeFromSpec(state.spec, el("shapeSelect")?.value) === "bottle";
-  const maxW = isBottle ? Math.min(targetBox, canvas.width * 0.46) : targetBox;
+  const shape = inferShapeFromSpec(state.spec, el("shapeSelect")?.value);
+  const uvAspect = getShapeUvAspect(shape, state.spec);
+  const uvScaleX = uvAspect >= 1 ? 1 / uvAspect : 1;
+  const uvScaleY = uvAspect < 1 ? uvAspect : 1;
 
-  if (state.artImg) {
-    const imgW = state.artImg.width || state.artImg.naturalWidth || 480;
-    const imgH = state.artImg.height || state.artImg.naturalHeight || 480;
-    const scale = Math.min(maxW / imgW, targetBox / imgH);
-    const w = imgW * scale;
-    const h = imgH * scale;
-    const drawX = (canvas.width - w) / 2 + (state.artOffsetX || 0);
-    const drawY = (canvas.height - h) / 2 + (state.artOffsetY || 0);
-    ctx.drawImage(state.artImg, drawX, drawY, w, h);
+  const layers = state.artLayers.length
+    ? state.artLayers
+    : state.artImg
+      ? [{ img: state.artImg, x: state.artOffsetX || 0, y: state.artOffsetY || 0, sizePct: Number(state.artSizePct) || 75, rotDeg: 0 }]
+      : [];
+
+  if (layers.length) {
+    for (const layer of layers) {
+      const img = layer.img;
+      const pct = Number(layer.sizePct) || 75;
+      const targetBox = Math.round(230 * (pct / 100));
+      const imgW = img.width || img.naturalWidth || 480;
+      const imgH = img.height || img.naturalHeight || 480;
+      const scale = Math.min(targetBox / imgW, targetBox / imgH);
+      const w = imgW * scale;
+      const h = imgH * scale;
+      const cx = canvas.width / 2 + (layer.x || 0);
+      const cy = canvas.height / 2 + (layer.y || 0);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(uvScaleX, uvScaleY);
+      ctx.rotate(((layer.rotDeg || 0) * Math.PI) / 180);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
   } else {
     ctx.fillStyle = inkColor;
     ctx.font = "bold 18px sans-serif";
@@ -391,6 +409,8 @@ async function runAnalyze(preset = null, targetStage = "design") {
     state.baseShape = artCfg.shape || "auto";
     state.artOffsetX = 0;
     state.artOffsetY = 0;
+    state.artLayers = [];
+    state.activeLayerId = null;
     if (!artCfg.art) state.artImg = null;
     if (artCfg.base) buildSampleGraphic(artCfg.base, 0);
     if (artCfg.art) buildSampleGraphic(artCfg.art, 1);
@@ -488,6 +508,64 @@ async function runAnalyze(preset = null, targetStage = "design") {
   }
 }
 
+let layerIdSeq = 0;
+
+function getActiveLayer() {
+  return state.artLayers.find((l) => l.id === state.activeLayerId) || state.artLayers[0] || null;
+}
+
+function syncActiveLayerUi() {
+  const layer = getActiveLayer();
+  const size = layer ? layer.sizePct : Number(state.artSizePct) || 75;
+  const rot = layer ? layer.rotDeg : 0;
+  if (el("artSizeRange")) el("artSizeRange").value = String(size);
+  if (el("artSizeVal")) el("artSizeVal").textContent = `${size}%`;
+  if (el("artRotRange")) el("artRotRange").value = String(rot);
+  if (el("artRotVal")) el("artRotVal").textContent = `${rot}°`;
+  const bar = el("artLayersBar");
+  if (!bar) return;
+  bar.innerHTML = "";
+  if (!state.artLayers.length) {
+    bar.innerHTML = '<span class="text-[10px] font-bold text-zinc-500">No artwork layers yet. Upload or pick Demo Art above.</span>';
+    return;
+  }
+  for (const item of state.artLayers) {
+    const wrap = document.createElement("div");
+    const active = item.id === (layer?.id);
+    wrap.className = `inline-flex items-center gap-1 rounded-md border border-zinc-900 px-1.5 py-0.5 text-[10px] font-extrabold ${
+      active ? "bg-[#ffe373]" : "bg-white"
+    }`;
+    const selBtn = document.createElement("button");
+    selBtn.type = "button";
+    selBtn.textContent = item.label.replace(/^sample-|\.(png|svg|jpe?g)$/gi, "").slice(0, 14);
+    selBtn.addEventListener("click", () => {
+      playSfx("tap");
+      state.activeLayerId = item.id;
+      syncActiveLayerUi();
+    });
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.setAttribute("aria-label", `Delete ${item.label}`);
+    delBtn.textContent = "x";
+    delBtn.className = "ml-0.5 rounded px-1 font-black text-zinc-700 hover:bg-zinc-900 hover:text-white";
+    delBtn.addEventListener("click", () => {
+      playSfx("tap");
+      state.artLayers = state.artLayers.filter((l) => l.id !== item.id);
+      if (state.activeLayerId === item.id) {
+        state.activeLayerId = state.artLayers[state.artLayers.length - 1]?.id || null;
+      }
+      if (!state.artLayers.length) {
+        state.artImg = null;
+        if (!state.images[0]) el("clearArtBtn").classList.add("hidden");
+      }
+      syncActiveLayerUi();
+      drawPackagingCanvas();
+    });
+    wrap.append(selBtn, delBtn);
+    bar.appendChild(wrap);
+  }
+}
+
 function applyArtworkSlot(slotIdx, img, label) {
   const rawW = img.width || img.naturalWidth || 480;
   const rawH = img.height || img.naturalHeight || 480;
@@ -508,7 +586,23 @@ function applyArtworkSlot(slotIdx, img, label) {
     label,
     dims: `${rawW}x${rawH}px -> ${c.width}x${c.height}px`,
   };
-  if (slotIdx === 1 || !state.artImg) state.artImg = img;
+  if (slotIdx === 1) {
+    state.artImg = img;
+    const layer = {
+      id: ++layerIdSeq,
+      label,
+      img,
+      x: 0,
+      y: 0,
+      sizePct: Number(state.artSizePct) || 75,
+      rotDeg: 0,
+    };
+    if (state.artLayers.length >= 6) state.artLayers.shift();
+    state.artLayers.push(layer);
+    state.activeLayerId = layer.id;
+  } else if (!state.artImg && state.artLayers.length === 0) {
+    state.artImg = img;
+  }
   el(slotIdx === 0 ? "artPreview" : "artPreview2").src = dataUrl;
   el(slotIdx === 0 ? "previewBox" : "previewBox2").classList.remove("hidden");
   el("clearArtBtn").classList.remove("hidden");
@@ -517,6 +611,7 @@ function applyArtworkSlot(slotIdx, img, label) {
     .map((item, i) => `${i === 0 ? "Base" : "Overlay"}: ${item.label}`)
     .join("  +  ");
   playSfx("pop");
+  syncActiveLayerUi();
   drawPackagingCanvas();
 }
 
@@ -592,6 +687,8 @@ el("clearArtBtn").addEventListener("click", () => {
   state.images = [null, null];
   state.imageWidthPx = null;
   state.artImg = null;
+  state.artLayers = [];
+  state.activeLayerId = null;
   state.baseShape = "auto";
   for (const b of document.querySelectorAll(".sampleBaseBtn")) {
     b.classList.remove("bg-[#ffe373]");
@@ -599,6 +696,7 @@ el("clearArtBtn").addEventListener("click", () => {
   }
   state.artOffsetX = 0;
   state.artOffsetY = 0;
+  syncActiveLayerUi();
   el("cameraInput").value = "";
   el("fileInput").value = "";
   el("fileInput2").value = "";
@@ -781,6 +879,7 @@ for (const btn of document.querySelectorAll(".guidedSizeBtn")) {
     if (el("dimHInput")) el("dimHInput").value = String(state.spec.dimensionsMm.h);
     if (el("dimDInput")) el("dimDInput").value = String(state.spec.dimensionsMm.d);
     rebuildThreeItem();
+    drawPackagingCanvas();
     recalcCost();
   });
 }
@@ -795,6 +894,7 @@ for (const [id, key] of [["dimWInput", "w"], ["dimHInput", "h"], ["dimDInput", "
     clearTimeout(dimTimer);
     dimTimer = setTimeout(() => {
       rebuildThreeItem();
+      drawPackagingCanvas();
       recalcCost();
     }, 180);
   });
@@ -805,18 +905,22 @@ for (const [id, key] of [["dimWInput", "w"], ["dimHInput", "h"], ["dimDInput", "
     el(id).value = String(clamped);
     state.spec.dimensionsMm[key] = clamped;
     rebuildThreeItem();
+    drawPackagingCanvas();
     recalcCost();
   });
 }
 el("shapeSelect").addEventListener("change", () => {
   playSfx("tap");
   rebuildThreeItem();
+  drawPackagingCanvas();
 });
 el("artScaleSelect").addEventListener("change", () => {
   playSfx("tap");
   const map = { compact: 50, standard: 75, large: 100 };
   const pct = map[el("artScaleSelect").value] || 75;
   state.artSizePct = pct;
+  const layer = getActiveLayer();
+  if (layer) layer.sizePct = pct;
   if (el("artSizeRange")) el("artSizeRange").value = String(pct);
   if (el("artSizeVal")) el("artSizeVal").textContent = `${pct}%`;
   drawPackagingCanvas();
@@ -824,17 +928,51 @@ el("artScaleSelect").addEventListener("change", () => {
 el("artSizeRange")?.addEventListener("input", () => {
   const pct = Number(el("artSizeRange").value) || 75;
   state.artSizePct = pct;
+  const layer = getActiveLayer();
+  if (layer) layer.sizePct = pct;
   if (el("artSizeVal")) el("artSizeVal").textContent = `${pct}%`;
   drawPackagingCanvas();
 });
+el("artRotRange")?.addEventListener("input", () => {
+  const deg = Number(el("artRotRange").value) || 0;
+  const layer = getActiveLayer();
+  if (layer) layer.rotDeg = deg;
+  if (el("artRotVal")) el("artRotVal").textContent = `${deg}°`;
+  drawPackagingCanvas();
+});
+for (const btn of document.querySelectorAll(".artPosBtn")) {
+  btn.addEventListener("click", () => {
+    playSfx("tap");
+    const pos = btn.dataset.pos;
+    const layer = getActiveLayer();
+    const x = pos === "left" ? -70 : pos === "right" ? 70 : 0;
+    const y = pos === "top" ? -70 : pos === "bottom" ? 70 : 0;
+    if (layer) {
+      layer.x = x;
+      layer.y = y;
+    } else {
+      state.artOffsetX = x;
+      state.artOffsetY = y;
+    }
+    drawPackagingCanvas();
+  });
+}
 el("dpiSelect")?.addEventListener("change", () => {
   playSfx("tap");
   updateDpiBadge();
 });
 el("centerArtBtn")?.addEventListener("click", () => {
   playSfx("tap");
-  state.artOffsetX = 0;
-  state.artOffsetY = 0;
+  const layer = getActiveLayer();
+  if (layer) {
+    layer.x = 0;
+    layer.y = 0;
+    layer.rotDeg = 0;
+  } else {
+    state.artOffsetX = 0;
+    state.artOffsetY = 0;
+  }
+  syncActiveLayerUi();
   drawPackagingCanvas();
 });
 (() => {
@@ -860,8 +998,17 @@ el("centerArtBtn")?.addEventListener("click", () => {
     const rect = pack.getBoundingClientRect();
     const scaleX = pack.width / (rect.width || pack.width);
     const scaleY = pack.height / (rect.height || pack.height);
-    state.artOffsetX = Math.max(-120, Math.min(120, (state.artOffsetX || 0) + (e.clientX - startX) * scaleX));
-    state.artOffsetY = Math.max(-120, Math.min(120, (state.artOffsetY || 0) + (e.clientY - startY) * scaleY));
+    const dx = (e.clientX - startX) * scaleX;
+    const dy = (e.clientY - startY) * scaleY;
+    const layer = getActiveLayer();
+    const limit = pack.width / 2;
+    if (layer) {
+      layer.x = Math.max(-limit, Math.min(limit, (layer.x || 0) + dx));
+      layer.y = Math.max(-limit, Math.min(limit, (layer.y || 0) + dy));
+    } else {
+      state.artOffsetX = Math.max(-limit, Math.min(limit, (state.artOffsetX || 0) + dx));
+      state.artOffsetY = Math.max(-limit, Math.min(limit, (state.artOffsetY || 0) + dy));
+    }
     startX = e.clientX;
     startY = e.clientY;
     drawPackagingCanvas();

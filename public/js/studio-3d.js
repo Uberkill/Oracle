@@ -3,6 +3,18 @@ import * as THREE from "three";
 const MIN_CAM_DIST = 2.0;
 const MAX_CAM_DIST = 7.0;
 
+export function getShapeUvAspect(shape, spec) {
+  if (shape === "bottle") return (2 * Math.PI * 0.56) / 1.65;
+  if (shape === "print") return 1.35 / 1.8;
+  if (shape === "tote") return 1.35 / 1.5;
+  if (shape === "pin") return 1.0;
+  const d = spec?.dimensionsMm || { w: 100, h: 120, d: 80 };
+  const maxDim = Math.max(d.w, d.h, d.d, 1);
+  const w = Math.max(0.45, (d.w / maxDim) * 1.65);
+  const h = Math.max(0.45, (d.h / maxDim) * 1.65);
+  return w / h;
+}
+
 export function inferShapeFromSpec(spec, override = "auto") {
   if (override && override !== "auto") return override;
   const label = `${spec?.detectedObject || ""} ${spec?.productName || ""}`.toLowerCase();

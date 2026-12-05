@@ -342,11 +342,22 @@
                 <span id="packFinishPill" class="pointer-events-none absolute bottom-2 right-2 rounded-md border border-zinc-900 bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-zinc-900">Matte Lamination</span>
               </div>
               <div class="space-y-1.5 rounded-lg border border-zinc-900 bg-[#fffbf2] p-2 text-[11px]">
+                <div id="artLayersBar" class="flex flex-wrap items-center gap-1"></div>
                 <div class="flex items-center justify-between gap-2">
                   <label for="artSizeRange" class="font-extrabold text-zinc-800">Art Size <span id="artSizeVal" class="font-mono-tech">75%</span></label>
                   <button id="centerArtBtn" type="button" class="rounded border border-zinc-900 bg-white px-2 py-0.5 text-[10px] font-bold text-zinc-900 hover:bg-[#ffe373]">Center</button>
                 </div>
                 <input id="artSizeRange" type="range" min="25" max="120" value="75" class="w-full accent-zinc-900" />
+                <div class="flex items-center justify-between gap-2">
+                  <label for="artRotRange" class="font-extrabold text-zinc-800">Rotate <span id="artRotVal" class="font-mono-tech">0°</span></label>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-pos="left" class="artPosBtn rounded border border-zinc-900 bg-white px-1.5 py-0.5 text-[10px] font-bold text-zinc-900 hover:bg-[#ffe373]">L</button>
+                    <button type="button" data-pos="top" class="artPosBtn rounded border border-zinc-900 bg-white px-1.5 py-0.5 text-[10px] font-bold text-zinc-900 hover:bg-[#ffe373]">Top</button>
+                    <button type="button" data-pos="bottom" class="artPosBtn rounded border border-zinc-900 bg-white px-1.5 py-0.5 text-[10px] font-bold text-zinc-900 hover:bg-[#ffe373]">Bot</button>
+                    <button type="button" data-pos="right" class="artPosBtn rounded border border-zinc-900 bg-white px-1.5 py-0.5 text-[10px] font-bold text-zinc-900 hover:bg-[#ffe373]">R</button>
+                  </div>
+                </div>
+                <input id="artRotRange" type="range" min="-180" max="180" value="0" class="w-full accent-zinc-900" />
                 <div id="techDpiRow" class="hidden flex-wrap items-center justify-between gap-1.5">
                   <label class="inline-flex items-center gap-1 font-bold text-zinc-800">Print DPI
                     <select id="dpiSelect" class="rounded border border-zinc-900 bg-white px-1.5 py-0.5 text-[11px] font-bold text-zinc-900">
@@ -623,6 +634,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/app.js?v=17"></script>
+  <script type="module" src="/js/app.js?v=18"></script>
 </body>
 </html>
