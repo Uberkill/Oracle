@@ -16,8 +16,7 @@ const state = {
   spec: null,
   cost: null,
   mode: "demo",
-  imageBase64: null,
-  imageMimeType: null,
+  images: [null, null],
   imageWidthPx: null,
   audioBase64: null,
   audioMimeType: null,
@@ -333,18 +332,24 @@ async function runAnalyze(preset = null, targetStage = "design") {
     const headers = { "Content-Type": "application/json" };
     if (state.accessCode.trim()) headers["x-demo-access"] = state.accessCode.trim();
 
+    const activeImages = state.images
+      .filter(Boolean)
+      .map((item) => ({ base64: item.base64, mimeType: item.mimeType }));
+
     const res = await fetch(`/api/analyze${isDemo ? "?demo=1" : ""}`, {
       method: "POST",
       headers,
       body: JSON.stringify({
         preset,
         demo: isDemo,
-        imageBase64: state.imageBase64,
-        imageMimeType: state.imageMimeType,
+        images: activeImages,
+        imageBase64: activeImages[0]?.base64 || null,
+        imageMimeType: activeImages[0]?.mimeType || null,
         imageWidthPx: state.imageWidthPx,
         audioBase64: state.audioBase64,
         audioMimeType: state.audioMimeType,
         constraints: el("constraintsInput").value,
+        generateImage: true,
       }),
     });
     const data = await res.json();
@@ -353,6 +358,21 @@ async function runAnalyze(preset = null, targetStage = "design") {
     el("analyzePct").textContent = "100%";
     el("analyzeProgressLabel").textContent = "Done!";
     playSfx("chime");
+
+    if (data.generatedImageBase64) {
+      const genUrl = `data:${data.generatedImageMimeType || "image/jpeg"};base64,${data.generatedImageBase64}`;
+      el("generatedMockupImg").src = genUrl;
+      el("generatedMockupBox").classList.remove("hidden");
+      const genImg = new Image();
+      genImg.onload = () => {
+        state.artImg = genImg;
+        drawPackagingCanvas();
+      };
+      genImg.src = genUrl;
+    } else {
+      el("generatedMockupBox").classList.add("hidden");
+    }
+
     renderResult(data);
     el("statusLine").textContent = data.notice || "Specification ready.";
     await setStage(targetStage);
@@ -368,8 +388,8 @@ async function runAnalyze(preset = null, targetStage = "design") {
   }
 }
 
-function applyArtworkImage(img, label) {
-  state.imageWidthPx = img.width;
+function applyArtworkSlot(slotIdx, img, label) {
+  if (slotIdx === 0) state.imageWidthPx = img.width;
   const maxDim = 1024;
   const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
@@ -377,73 +397,84 @@ function applyArtworkImage(img, label) {
   c.height = Math.round(img.height * scale);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   const dataUrl = c.toDataURL("image/jpeg", 0.85);
-  state.imageBase64 = dataUrl.split(",")[1];
-  state.imageMimeType = "image/jpeg";
-  state.artImg = img;
-  el("artPreview").src = dataUrl;
-  el("previewBox").classList.remove("hidden");
+  state.images[slotIdx] = {
+    base64: dataUrl.split(",")[1],
+    mimeType: "image/jpeg",
+    label,
+    dims: `${img.width}x${img.height}px -> ${c.width}x${c.height}px`,
+  };
+  if (slotIdx === 0 || !state.artImg) state.artImg = img;
+  el(slotIdx === 0 ? "artPreview" : "artPreview2").src = dataUrl;
+  el(slotIdx === 0 ? "previewBox" : "previewBox2").classList.remove("hidden");
   el("clearArtBtn").classList.remove("hidden");
-  el("artMetaLine").textContent = `${label} (${img.width}x${img.height}px -> ${c.width}x${c.height}px)`;
+  el("artMetaLine").textContent = state.images
+    .filter(Boolean)
+    .map((item, i) => `Img ${i + 1}: ${item.label} (${item.dims})`)
+    .join(" | ");
+  playSfx("pop");
   drawPackagingCanvas();
 }
 
-el("fileInput").addEventListener("change", (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const objectUrl = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    URL.revokeObjectURL(objectUrl);
-    applyArtworkImage(img, file.name);
-  };
-  img.onerror = () => {
-    URL.revokeObjectURL(objectUrl);
-    el("statusLine").textContent = "Could not load selected image.";
-  };
-  img.src = objectUrl;
-});
+function bindImageInput(inputId, slotIdx) {
+  const input = el(inputId);
+  if (!input) return;
+  input.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      applyArtworkSlot(slotIdx, img, file.name);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      el("statusLine").textContent = "Could not load selected image.";
+    };
+    img.src = objectUrl;
+  });
+}
+
+bindImageInput("cameraInput", 0);
+bindImageInput("fileInput", 0);
+bindImageInput("fileInput2", 1);
 
 el("sampleArtBtn").addEventListener("click", () => {
+  const targetSlot = state.images[0] && !state.images[1] ? 1 : 0;
   const c = document.createElement("canvas");
   c.width = 480;
   c.height = 480;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#ffe373";
+  ctx.fillStyle = targetSlot === 0 ? "#ffe373" : "#9bb7ff";
   ctx.fillRect(0, 0, 480, 480);
   ctx.strokeStyle = "#18181b";
   ctx.lineWidth = 14;
   ctx.beginPath();
   ctx.arc(240, 240, 175, 0, Math.PI * 2);
-  ctx.fillStyle = "#7ce8b5";
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#ff9f89";
-  ctx.beginPath();
-  ctx.moveTo(240, 125);
-  ctx.lineTo(335, 240);
-  ctx.lineTo(240, 355);
-  ctx.lineTo(145, 240);
-  ctx.closePath();
+  ctx.fillStyle = targetSlot === 0 ? "#7ce8b5" : "#ff9f89";
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = "#18181b";
   ctx.font = "900 34px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("ORACLE", 240, 450);
+  ctx.fillText(targetSlot === 0 ? "ORACLE" : "BADGE", 240, 450);
 
   const img = new Image();
-  img.onload = () => applyArtworkImage(img, "sample-badge.png");
+  img.onload = () => applyArtworkSlot(targetSlot, img, targetSlot === 0 ? "sample-base.png" : "sample-badge.png");
   img.src = c.toDataURL("image/png");
 });
 
 el("clearArtBtn").addEventListener("click", () => {
-  state.imageBase64 = null;
-  state.imageMimeType = null;
+  state.images = [null, null];
   state.imageWidthPx = null;
   state.artImg = null;
+  el("cameraInput").value = "";
   el("fileInput").value = "";
+  el("fileInput2").value = "";
   el("artMetaLine").textContent = "";
   el("previewBox").classList.add("hidden");
+  el("previewBox2").classList.add("hidden");
+  el("generatedMockupBox").classList.add("hidden");
   el("clearArtBtn").classList.add("hidden");
   drawPackagingCanvas();
 });
