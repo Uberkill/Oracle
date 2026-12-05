@@ -6,6 +6,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
+    "lint": "node --check src/server.js && node --check src/ai-guard.js && node --check src/cost-engine.js && node --check src/rfq-templates.js && node --check src/fixtures.js && node --check public/js/app.js && node --check public/js/onboarding.js && node --check public/js/mascot.js && node --check tests/cost-engine.test.js",
     "test": "node tests/cost-engine.test.js"
   },
   "dependencies": {

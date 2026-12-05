@@ -13,63 +13,7 @@
       }
     }
   </script>
-  <style>
-    :root {
-      --bg-cream: #fffbf2;
-      --ink: #18181b;
-      --mint: #7ce8b5;
-      --peach: #ff9f89;
-      --butter: #ffe373;
-      --sky: #9bb7ff;
-    }
-    body {
-      background-color: var(--bg-cream);
-      color: var(--ink);
-    }
-    .pop-card {
-      background-color: #ffffff;
-      border: 2px solid var(--ink);
-      box-shadow: 4px 4px 0 var(--ink);
-    }
-    .pop-btn {
-      border: 2px solid var(--ink);
-      box-shadow: 2px 2px 0 var(--ink);
-      transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
-    }
-    .pop-btn:hover:not(:disabled) {
-      transform: translate(-1px, -1px);
-      box-shadow: 3px 3px 0 var(--ink);
-    }
-    .pop-btn:active:not(:disabled) {
-      transform: translate(1px, 1px) scale(0.96);
-      box-shadow: 1px 1px 0 var(--ink);
-    }
-    .pop-btn:focus-visible, .stageTab:focus-visible, .stageJump:focus-visible {
-      outline: 2px solid var(--ink);
-      outline-offset: 2px;
-    }
-    p {
-      text-wrap: pretty;
-    }
-    .step-pill-active {
-      background-color: var(--butter);
-      box-shadow: 2px 2px 0 var(--ink);
-    }
-    @keyframes oracleEnter {
-      from { opacity: 0; transform: translateY(10px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    @keyframes oracleSpinOnce {
-      from { transform: rotate(-45deg); }
-      to { transform: rotate(0deg); }
-    }
-    .oracle-float { animation: oracleEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .oracle-spin { animation: oracleSpinOnce 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: center; }
-    .oracle-morph { animation: oracleEnter 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    @media (prefers-reduced-motion: reduce) {
-      .oracle-float, .oracle-spin, .oracle-morph { animation: none !important; }
-    }
-  </style>
+  <link rel="stylesheet" href="/css/styles.css?v=1" />
 </head>
 <body class="min-h-screen antialiased">
   <header class="border-b-2 border-zinc-900 bg-white">
@@ -450,6 +394,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=4"></script>
+  <script type="module" src="/js/app.js?v=5"></script>
 </body>
 </html>

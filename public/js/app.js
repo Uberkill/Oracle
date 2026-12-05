@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createMascotController } from "/mascot.js?v=1";
-import { createOnboarding } from "/onboarding.js?v=2";
+import { createMascotController } from "/js/mascot.js?v=1";
+import { createOnboarding } from "/js/onboarding.js?v=2";
 
 const STORAGE_KEYS = {
   creator: "oracle_creator_name",
