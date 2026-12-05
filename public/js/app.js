@@ -184,6 +184,13 @@ function syncCreatorUi() {
   if (el("settingsDemoBtn")) {
     el("settingsDemoBtn").textContent = `Demo: ${el("demoToggle")?.checked ? "On" : "Off"}`;
   }
+  el("guidedSizeRow")?.classList.toggle("hidden", isProMode);
+  el("techDimsCard")?.classList.toggle("hidden", !isProMode);
+  const dpiRow = el("techDpiRow");
+  if (dpiRow) {
+    dpiRow.classList.toggle("hidden", !isProMode);
+    dpiRow.classList.toggle("flex", isProMode);
+  }
   const dimsBadge = el("techDimsBadge");
   if (isProMode && state.spec?.dimensionsMm) {
     const d = state.spec.dimensionsMm;
@@ -361,6 +368,7 @@ async function recalcCost() {
 
 async function runAnalyze(preset = null, targetStage = "design") {
   if (state.inFlight) return;
+  state.baseDimensionsMm = null;
   if (preset && PRESET_ART_MAP[preset]) {
     const artCfg = PRESET_ART_MAP[preset];
     state.artOffsetX = 0;
@@ -704,6 +712,31 @@ for (const tab of document.querySelectorAll(".stageTab, .stageJump")) {
 for (const id of ["qtySelect", "regionSelect", "finishSelect", "colorPicker", "langSelect"]) {
   el(id).addEventListener("change", recalcCost);
 }
+for (const btn of document.querySelectorAll(".guidedSizeBtn")) {
+  btn.addEventListener("click", () => {
+    if (!state.spec?.dimensionsMm) return;
+    playSfx("tap");
+    const mult = Number(btn.dataset.sizeMult) || 1;
+    if (!state.baseDimensionsMm) state.baseDimensionsMm = { ...state.spec.dimensionsMm };
+    const b = state.baseDimensionsMm;
+    state.spec.dimensionsMm = {
+      w: Math.max(1, Math.round(b.w * mult)),
+      h: Math.max(1, Math.round(b.h * mult)),
+      d: Math.max(1, Math.round(b.d * mult)),
+    };
+    for (const other of document.querySelectorAll(".guidedSizeBtn")) {
+      const active = other === btn;
+      other.classList.toggle("bg-[#ffe373]", active);
+      other.classList.toggle("bg-white", !active);
+    }
+    if (el("dimWInput")) el("dimWInput").value = String(state.spec.dimensionsMm.w);
+    if (el("dimHInput")) el("dimHInput").value = String(state.spec.dimensionsMm.h);
+    if (el("dimDInput")) el("dimDInput").value = String(state.spec.dimensionsMm.d);
+    rebuildThreeItem();
+    recalcCost();
+  });
+}
+
 let dimTimer = null;
 for (const [id, key] of [["dimWInput", "w"], ["dimHInput", "h"], ["dimDInput", "d"]]) {
   el(id)?.addEventListener("input", () => {

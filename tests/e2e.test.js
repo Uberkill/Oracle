@@ -84,6 +84,14 @@ try {
   await page.locator("#artSizeRange").fill("95");
   await page.locator("#artSizeRange").dispatchEvent("input");
   await page.locator("#artSizeVal").getByText("95%").waitFor({ state: "visible" });
+  // Switch to Technical Builder via Setup drawer if currently in Guided mode
+  await page.getByRole("button", { name: "Setup" }).click();
+  const modeBtn = page.locator("#settingsModeBtn");
+  if (/New to Making/i.test((await modeBtn.textContent()) || "")) {
+    await modeBtn.click();
+  }
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.locator("#techDimsBadge").waitFor({ state: "visible" });
   await page.locator("#dpiSelect").selectOption("600");
   await page.locator("#dpiMetaBadge").getByText(/600 DPI/i).waitFor({ state: "visible" });
   await page.locator("#dimWInput").fill("140");
