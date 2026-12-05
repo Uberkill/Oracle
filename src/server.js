@@ -332,6 +332,10 @@ app.post("/api/onboard-recommend", recommendGuard, async (req, res) => {
 });
 
 const port = Number(process.env.PORT) || 8080;
-app.listen(port, () => {
-  console.log(`Oracle BFF listening on port ${port}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`Oracle BFF listening on port ${port}`);
+  });
+}
+
+export default app;
