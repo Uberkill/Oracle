@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+process.env.VERCEL = "1";
+const { default: app } = await import("../src/server.js");
+
+const server = await new Promise((resolve) => {
+  const s = app.listen(0, "127.0.0.1", () => resolve(s));
+});
+const { port } = server.address();
+const baseUrl = `http://127.0.0.1:${port}`;
+
+const browser = await chromium.launch({
+  args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl"],
+});
+
+try {
+  // 1. Desktop E2E Journey (isolated BrowserContext + role/text locators)
+  const desktopCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await desktopCtx.newPage();
+  const pageErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.getByRole("dialog").waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: /Bottle \/ Boxed Merch/i }).click();
+  await page.getByText(/Recommended:/i).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Launch Workbench" }).click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+
+  // Stage 1: Sample Bottle + Mountain overlay + Demo preset
+  await page.getByRole("button", { name: "1. Idea" }).click();
+  await page.getByRole("button", { name: "Bottle", exact: true }).click();
+  await page.getByRole("button", { name: "+ Mountain" }).click();
+  await page.getByText(/Base: sample-bottle\.png/i).waitFor({ state: "visible" });
+
+  const demoCheckbox = page.getByLabel("Demo");
+  if (!(await demoCheckbox.isChecked())) await demoCheckbox.check();
+  await page.getByRole("button", { name: "Enamel Pin" }).click();
+
+  // Stage 2: Verify 3D WebGL canvas + controls + transition to Stage 3
+  await page.getByRole("heading", { name: "Design & Packaging" }).waitFor({ state: "visible" });
+  const canvasBox = await page.locator("#threeMount canvas").boundingBox();
+  assert(canvasBox && canvasBox.width > 100 && canvasBox.height > 100, "Three.js canvas must render with non-zero dimensions");
+
+  await page.locator("#qtySelect").selectOption("500");
+  await page.locator("#shapeSelect").selectOption("bottle");
+  await page.getByRole("button", { name: "Continue to Cost & Factory RFQ" }).click();
+
+  // Stage 3: Verify cost summary, MOQ table, and multi-language RFQ
+  await page.getByRole("heading", { name: "Sourcing Sheet & Landed Cost" }).waitFor({ state: "visible" });
+  const unitCost = await page.locator("#unitCostVal").textContent();
+  assert(unitCost && unitCost.startsWith("S$"), `Expected S$ unit cost, got ${unitCost}`);
+  assert.equal(await page.locator("#moqTableBody tr").count(), 4);
+
+  await page.locator("#langSelect").selectOption("zh");
+  await page.getByText(/主题：/).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Copy RFQ" }).click();
+  assert.equal(pageErrors.length, 0, `Unexpected page errors: ${pageErrors.join("; ")}`);
+  await desktopCtx.close();
+
+  // 2. Mobile Responsive Journey (390x844 isolated BrowserContext)
+  const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const mPage = await mobileCtx.newPage();
+  await mPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await mPage.getByRole("button", { name: "Skip" }).click();
+  await mPage.locator("#mobileBottomNav").waitFor({ state: "visible" });
+  const overflow = await mPage.evaluate(() => ({
+    scrollW: document.documentElement.scrollWidth,
+    innerW: window.innerWidth,
+    badge: document.getElementById("deviceBadge")?.textContent,
+  }));
+  assert(overflow.scrollW <= overflow.innerW, `Mobile horizontal overflow: ${overflow.scrollW} > ${overflow.innerW}`);
+  assert.equal(overflow.badge, "Mobile · Portrait");
+  await mPage.locator('#mobileBottomNav [data-stage="factory"]').click();
+  await mPage.getByRole("heading", { name: "Sourcing Sheet & Landed Cost" }).waitFor({ state: "visible" });
+  await mobileCtx.close();
+
+  // 3a. Fault-Injection: Client UI resilience on HTTP 503 JSON error
+  const faultCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const fPage = await faultCtx.newPage();
+  await fPage.route("**/api/analyze", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Simulated 503" }) })
+  );
+  await fPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await fPage.getByRole("button", { name: "Skip" }).click();
+  await fPage.getByRole("button", { name: "Build Design & Spec" }).click();
+  await fPage.getByText(/Simulated 503/i).waitFor({ state: "visible" });
+  await faultCtx.close();
+
+  // 3b. Fault-Injection: Server 503 retry + graceful demo degradation
+  const prevKey = process.env.GEMINI_API_KEY;
+  const origFetch = globalThis.fetch;
+  let geminiCalls = 0;
+  try {
+    process.env.GEMINI_API_KEY = "test-fault-key";
+    globalThis.fetch = async (url, opts) => {
+      if (String(url).includes("generativelanguage.googleapis.com")) {
+        geminiCalls += 1;
+        return new Response(JSON.stringify({ error: { code: 503, message: "Upstream overloaded" } }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return origFetch(url, opts);
+    };
+    const res = await origFetch(`${baseUrl}/api/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ constraints: "300 enamel pins", demo: false }),
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.mode, "demo");
+    const notice = String(data.notice || "");
+    assert(notice.includes("503"), `Expected 503 notice, got ${JSON.stringify(data)}`);
+    assert(geminiCalls >= 2, `Expected retry on 503, got ${geminiCalls} Gemini calls`);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+
+  console.log("e2e.test.js passed (desktop 3-stage, mobile 390x844, client/server 503 fault injection)");
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}

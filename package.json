@@ -6,11 +6,15 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "lint": "node --check src/server.js && node --check src/ai-guard.js && node --check src/cost-engine.js && node --check src/rfq-templates.js && node --check src/fixtures.js && node --check public/js/app.js && node --check public/js/onboarding.js && node --check public/js/mascot.js && node --check public/js/sfx.js && node --check tests/cost-engine.test.js",
-    "test": "node tests/cost-engine.test.js"
+    "lint": "node --check src/server.js && node --check src/ai-guard.js && node --check src/cost-engine.js && node --check src/rfq-templates.js && node --check src/fixtures.js && node --check public/js/app.js && node --check public/js/onboarding.js && node --check public/js/mascot.js && node --check public/js/sfx.js && node --check tests/cost-engine.test.js && node --check tests/e2e.test.js",
+    "test": "node tests/cost-engine.test.js",
+    "test:e2e": "node tests/e2e.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",
     "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
   }
 }
