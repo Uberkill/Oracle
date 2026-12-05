@@ -289,6 +289,7 @@ function renderResult(data) {
   }
   el("rfqBox").textContent = formatRfq(data.rfq);
   renderSourcingLinks(data.spec);
+  if (el("marketLeadsBox")) el("marketLeadsBox").classList.add("hidden");
   updateDpiBadge();
   syncCreatorUi();
   mascot.update("design", `Styled ${data.spec.productName}`, data.spec.boxColorHex);
@@ -335,6 +336,100 @@ async function setStage(nextStage) {
 }
 
 let recalcSeq = 0;
+
+function safeHttpsUrl(raw) {
+  try {
+    const u = new URL(String(raw || ""));
+    return u.protocol === "https:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+el("fetchLeadsBtn")?.addEventListener("click", async () => {
+  if (!state.spec) return;
+  const btn = el("fetchLeadsBtn");
+  const box = el("marketLeadsBox");
+  btn.disabled = true;
+  btn.textContent = "Searching Market...";
+  playSfx("tap");
+  try {
+    const isDemo = el("demoToggle")?.checked;
+    const res = await fetch(`/api/market-leads${isDemo ? "?demo=1" : ""}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        productName: state.spec.productName,
+        category: state.spec.category,
+        quantity: state.spec.quantity,
+        region: state.spec.region,
+        finish: state.spec.finish,
+        demo: isDemo,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Lead search failed");
+    box.innerHTML = "";
+
+    const summary = document.createElement("div");
+    summary.className = "flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2";
+    const rangeText = document.createElement("span");
+    rangeText.className = "font-extrabold text-zinc-900";
+    rangeText.textContent = `Market Range: S$${data.marketRangeSgd.min.toFixed(2)} - S$${data.marketRangeSgd.max.toFixed(2)} / pc (${data.marketRangeSgd.note})`;
+    const badge = document.createElement("span");
+    badge.className = "rounded-full border border-zinc-900 bg-[#7ce8b5] px-2 py-0.5 text-[10px] font-extrabold";
+    badge.textContent = data.source === "gemini_search" ? "Live Google Search" : "Indexed Directory";
+    summary.append(rangeText, badge);
+    box.appendChild(summary);
+
+    const leadGrid = document.createElement("div");
+    leadGrid.className = "grid gap-2 sm:grid-cols-2";
+    for (const lead of data.leads || []) {
+      const card = document.createElement("a");
+      const href = safeHttpsUrl(lead.url) || "https://www.alibaba.com/";
+      card.href = href;
+      card.target = "_blank";
+      card.rel = "noopener noreferrer";
+      card.className = "block rounded-lg border border-zinc-900 bg-[#fffbf2] p-2 hover:bg-[#ffe373]";
+      const title = document.createElement("div");
+      title.className = "font-extrabold text-zinc-900";
+      title.textContent = lead.name || "Supplier Lead";
+      const meta = document.createElement("div");
+      meta.className = "text-[11px] font-semibold text-zinc-700";
+      meta.textContent = `${lead.region || "SEA/CN"} · MOQ ${lead.moq || "100+"} · ${lead.estUnitSgd || "Quote"}`;
+      card.append(title, meta);
+      leadGrid.appendChild(card);
+    }
+    box.appendChild(leadGrid);
+
+    if (data.citations?.length) {
+      const citeRow = document.createElement("div");
+      citeRow.className = "flex flex-wrap items-center gap-1.5 pt-1 text-[10px] font-bold text-zinc-600";
+      citeRow.textContent = "Sources: ";
+      for (const c of data.citations) {
+        const href = safeHttpsUrl(c.url);
+        if (!href) continue;
+        const a = document.createElement("a");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.className = "underline hover:text-zinc-900";
+        a.textContent = c.title || "Link";
+        citeRow.appendChild(a);
+      }
+      box.appendChild(citeRow);
+    }
+
+    box.classList.remove("hidden");
+    playSfx("chime");
+  } catch (err) {
+    box.textContent = err.message;
+    box.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Fetch Live Market & Leads";
+  }
+});
 
 function renderSourcingLinks(spec) {
   const box = el("sourcingLinksBox");

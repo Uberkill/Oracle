@@ -436,9 +436,13 @@
         <pre id="rfqBox" class="font-mono-tech mt-3 whitespace-pre-wrap rounded-xl border-2 border-zinc-900 bg-[#fffbf2] p-3.5 text-xs font-medium text-zinc-900"></pre>
         <div class="mt-4 rounded-xl border-2 border-zinc-900 bg-[#eef2ff] p-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-xs font-extrabold uppercase tracking-wide text-zinc-900">Where to Source &amp; Post This RFQ</h3>
-            <span class="text-[11px] font-semibold text-zinc-700">1. Download Dieline (.svg) · 2. Copy RFQ · 3. Submit to suppliers</span>
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wide text-zinc-900">Live Market Benchmark &amp; Supplier Leads</h3>
+              <span class="text-[11px] font-semibold text-zinc-700">1. Download Dieline (.svg) · 2. Copy RFQ · 3. Fetch live market leads</span>
+            </div>
+            <button id="fetchLeadsBtn" type="button" class="pop-btn rounded-lg bg-[#ffe373] px-3 py-1.5 text-xs font-extrabold text-zinc-900">Fetch Live Market &amp; Leads</button>
           </div>
+          <div id="marketLeadsBox" class="mt-2.5 hidden space-y-2 rounded-lg border-2 border-zinc-900 bg-white p-3 text-xs"></div>
           <div id="sourcingLinksBox" class="mt-2.5 flex flex-wrap gap-2"></div>
         </div>
       </div>
@@ -634,6 +638,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/app.js?v=19"></script>
+  <script type="module" src="/js/app.js?v=20"></script>
 </body>
 </html>

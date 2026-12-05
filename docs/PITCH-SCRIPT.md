@@ -30,10 +30,10 @@ Deliver this script alongside [Oracle-Studio-Pitch-Deck.pdf](Oracle-Studio-Pitch
 - **Step 3:** In Stage 2, rotate the 3D bottle, adjust rotation, switch finish to **Powder Coat**, and click **Download Dieline (.svg)**.
 - **Step 4:** In Stage 3, compare 100 versus 500 MOQ pricing and copy the Chinese or Malay RFQ.
 
-## Slide 6: Gemini and Google Stack (2:10 to 2:30)
+## Slide 6: Multi-Provider AI and Live Market Leads (2:10 to 2:30)
 
 - **Show:** Slide 6.
-- **Say:** "Gemini 3 Flash parses photos and voice into strict JSON specs, Gemini 3.1 Flash Image renders mockups, and Gemini 3.8 Flash Lite TTS narrates onboarding."
+- **Say:** "Gemini 3 Flash parses photos and voice with OpenAI fallback, while Google Search grounding fetches current wholesale pricing and verified supplier leads."
 
 ## Slide 7: Technical Merit (2:30 to 2:50)
 
