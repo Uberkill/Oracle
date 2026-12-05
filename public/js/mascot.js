@@ -7,7 +7,8 @@ const MASCOT_CSS = `
     height: 100%;
     animation: pinpuffPatrol 7.5s ease-in-out infinite;
   }
-  .pinpuff-patrol.is-jumping {
+  .pinpuff-patrol.is-jumping,
+  .pinpuff-roamer-btn.is-jumping {
     animation: pinpuffJump 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .pinpuff-svg { overflow: visible; display: block; }
@@ -54,8 +55,46 @@ const MASCOT_CSS = `
   .pinpuff-onboard-wrap.is-jumping {
     animation: pinpuffJump 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .pinpuff-roamer {
+    position: fixed;
+    left: 0;
+    bottom: 72px;
+    z-index: 35;
+    pointer-events: none;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  @media (min-width: 640px) {
+    .pinpuff-roamer { bottom: 18px; }
+  }
+  .pinpuff-roamer-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .pinpuff-bubble {
+    margin-bottom: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 2px solid #18181b;
+    background: #fffbf2;
+    color: #18181b;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 2px 2px 0 #18181b;
+  }
   @media (prefers-reduced-motion: reduce) {
-    .pinpuff-patrol, .pinpuff-patrol.is-jumping, .pinpuff-onboard-wrap.is-jumping, .pinpuff-idle, .pinpuff-idle .pinpuff-eye, .pinpuff-bob { animation: none !important; }
+    .pinpuff-patrol, .pinpuff-patrol.is-jumping, .pinpuff-onboard-wrap.is-jumping,
+    .pinpuff-roamer-btn.is-jumping, .pinpuff-idle, .pinpuff-idle .pinpuff-eye, .pinpuff-bob {
+      animation: none !important;
+    }
+    .pinpuff-roamer { transition: none !important; }
   }
 `;
 
@@ -68,23 +107,63 @@ function ensureMascotStyles() {
   cssInjected = true;
 }
 
+const EXPRESSIONS = {
+  idle: {
+    eyeL: '<ellipse class="pinpuff-eye" cx="35" cy="45" rx="3.2" ry="4.2" fill="#18181b"/>',
+    eyeR: '<ellipse class="pinpuff-eye" cx="61" cy="45" rx="3.2" ry="4.2" fill="#18181b"/>',
+    mouth: '<path d="M43 54 Q48 58 53 54" fill="none" stroke="#18181b" stroke-width="2.8" stroke-linecap="round"/>',
+    extra: "",
+  },
+  celebrate: {
+    eyeL: '<path d="M31 46 Q35 41 39 46" fill="none" stroke="#18181b" stroke-width="3.2" stroke-linecap="round"/>',
+    eyeR: '<path d="M57 46 Q61 41 65 46" fill="none" stroke="#18181b" stroke-width="3.2" stroke-linecap="round"/>',
+    mouth: '<path d="M42 54 Q48 61 54 54" fill="none" stroke="#18181b" stroke-width="3" stroke-linecap="round"/>',
+    extra: '<polygon points="18,22 20,27 25,28 21,31 22,36 18,33 14,36 15,31 11,28 16,27" fill="#ffe373" stroke="#18181b" stroke-width="1.5"/>',
+  },
+  wink: {
+    eyeL: '<path d="M31 46 Q35 41 39 46" fill="none" stroke="#18181b" stroke-width="3.2" stroke-linecap="round"/>',
+    eyeR: '<ellipse cx="61" cy="45" rx="3.4" ry="4.4" fill="#18181b"/>',
+    mouth: '<path d="M43 54 Q48 58 53 54" fill="none" stroke="#18181b" stroke-width="2.8" stroke-linecap="round"/><path d="M48 56 Q50 62 52 56" fill="#ff9f89" stroke="#18181b" stroke-width="2"/>',
+    extra: "",
+  },
+  surprised: {
+    eyeL: '<circle cx="35" cy="45" r="4.6" fill="#ffffff" stroke="#18181b" stroke-width="2.5"/><circle cx="35" cy="45" r="2" fill="#18181b"/>',
+    eyeR: '<circle cx="61" cy="45" r="4.6" fill="#ffffff" stroke="#18181b" stroke-width="2.5"/><circle cx="61" cy="45" r="2" fill="#18181b"/>',
+    mouth: '<ellipse cx="48" cy="57" rx="3.6" ry="4.4" fill="#ff9f89" stroke="#18181b" stroke-width="2.4"/>',
+    extra: "",
+  },
+  mischief: {
+    eyeL: '<path d="M31 43 L39 46 L31 49" fill="none" stroke="#18181b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    eyeR: '<path d="M65 43 L57 46 L65 49" fill="none" stroke="#18181b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    mouth: '<path d="M41 55 Q48 61 55 53" fill="none" stroke="#18181b" stroke-width="3" stroke-linecap="round"/>',
+    extra: "",
+  },
+  dizzy: {
+    eyeL: '<path d="M32 42 L38 48 M38 42 L32 48" stroke="#18181b" stroke-width="2.8" stroke-linecap="round"/>',
+    eyeR: '<path d="M58 42 L64 48 M64 42 L58 48" stroke="#18181b" stroke-width="2.8" stroke-linecap="round"/>',
+    mouth: '<path d="M42 56 Q45 53 48 56 T54 56" fill="none" stroke="#18181b" stroke-width="2.6" stroke-linecap="round"/>',
+    extra: "",
+  },
+  listening: {
+    eyeL: '<ellipse class="pinpuff-eye" cx="35" cy="45" rx="3.6" ry="4.6" fill="#18181b"/>',
+    eyeR: '<ellipse class="pinpuff-eye" cx="61" cy="45" rx="3.6" ry="4.6" fill="#18181b"/>',
+    mouth: '<circle cx="48" cy="56" r="3.2" fill="#ff9f89" stroke="#18181b" stroke-width="2.5"/>',
+    extra: "",
+  },
+  building: {
+    eyeL: '<ellipse class="pinpuff-eye" cx="35" cy="45" rx="3.4" ry="4" fill="#18181b"/>',
+    eyeR: '<ellipse class="pinpuff-eye" cx="61" cy="45" rx="3.4" ry="4" fill="#18181b"/>',
+    mouth: '<path d="M43 55 Q48 59 53 55" fill="none" stroke="#18181b" stroke-width="2.8" stroke-linecap="round"/>',
+    extra: "",
+  },
+};
+
 export function renderPinpuffSvg({ size = 80, mood = "idle", accentHex = "#7CE8B5" } = {}) {
-  const happy = mood === "celebrate";
-  const listening = mood === "listening";
-  const bobClass = mood === "building" || mood === "listening" || happy ? "pinpuff-bob" : "pinpuff-idle";
-  const eyeLeft = happy
-    ? `<path d="M31 46 Q35 41 39 46" fill="none" stroke="#18181b" stroke-width="3.2" stroke-linecap="round"/>`
-    : `<ellipse class="pinpuff-eye" cx="35" cy="45" rx="3.2" ry="4.2" fill="#18181b"/>`;
-  const eyeRight = happy
-    ? `<path d="M57 46 Q61 41 65 46" fill="none" stroke="#18181b" stroke-width="3.2" stroke-linecap="round"/>`
-    : `<ellipse class="pinpuff-eye" cx="61" cy="45" rx="3.2" ry="4.2" fill="#18181b"/>`;
-  const mouth = happy
-    ? `<path d="M42 54 Q48 61 54 54" fill="none" stroke="#18181b" stroke-width="3" stroke-linecap="round"/>`
-    : listening
-      ? `<circle cx="48" cy="56" r="3.2" fill="#ff9f89" stroke="#18181b" stroke-width="2.5"/>`
-      : `<path d="M43 54 Q48 58 53 54" fill="none" stroke="#18181b" stroke-width="2.8" stroke-linecap="round"/>`;
+  const expr = EXPRESSIONS[mood] || EXPRESSIONS.idle;
+  const bobClass = mood === "building" || mood === "listening" || mood === "celebrate" ? "pinpuff-bob" : "pinpuff-idle";
 
   return `<svg width="${size}" height="${size}" viewBox="0 0 96 96" class="pinpuff-svg ${bobClass}" xmlns="http://www.w3.org/2000/svg" aria-label="Pinpuff mascot">
+    ${expr.extra}
     <line x1="48" y1="12" x2="48" y2="22" stroke="#18181b" stroke-width="3.5" stroke-linecap="round"/>
     <circle cx="48" cy="11" r="6" fill="${accentHex}" stroke="#18181b" stroke-width="3"/>
     <ellipse cx="38" cy="79" rx="7" ry="4.5" fill="#9bb7ff" stroke="#18181b" stroke-width="3"/>
@@ -92,16 +171,36 @@ export function renderPinpuffSvg({ size = 80, mood = "idle", accentHex = "#7CE8B
     <circle cx="48" cy="50" r="28" fill="#ffe373" stroke="#18181b" stroke-width="3.8"/>
     <ellipse cx="29" cy="53" rx="5" ry="3.2" fill="#ff9f89"/>
     <ellipse cx="67" cy="53" rx="5" ry="3.2" fill="#ff9f89"/>
-    ${eyeLeft}
-    ${eyeRight}
-    ${mouth}
+    ${expr.eyeL}
+    ${expr.eyeR}
+    ${expr.mouth}
   </svg>`;
 }
 
-export function createMascotController(el) {
+const CLICK_MOODS = ["wink", "celebrate", "mischief", "surprised", "dizzy"];
+const ROAMER_QUIPS = [
+  "Boing!",
+  "Scroll faster!",
+  "Spin the 3D model!",
+  "Need a quote?",
+  "Pokey pokey!",
+];
+
+export function createMascotController(el, { onInteract } = {}) {
   ensureMascotStyles();
   let currentMood = "idle";
   let currentAccent = "#7CE8B5";
+  let moodCycleIdx = 0;
+  let bubbleTimer = null;
+
+  const roamer = document.createElement("div");
+  roamer.id = "pinpuffRoamer";
+  roamer.className = "pinpuff-roamer";
+  roamer.innerHTML = `<button type="button" class="pinpuff-roamer-btn" aria-label="Tap roaming Pinpuff" title="Tap Pinpuff!">
+    <span id="pinpuffRoamBubble" class="pinpuff-bubble hidden"></span>
+    <span id="pinpuffRoamSvg"></span>
+  </button>`;
+  document.body.appendChild(roamer);
 
   function update(mood = currentMood, tip = null, accentHex = currentAccent) {
     currentMood = mood;
@@ -116,20 +215,90 @@ export function createMascotController(el) {
     if (onboardSlot) {
       onboardSlot.innerHTML = `<span class="pinpuff-onboard-wrap">${renderPinpuffSvg({ size: "100%", mood: currentMood, accentHex: currentAccent })}</span>`;
     }
+    const roamSvg = el("pinpuffRoamSvg");
+    if (roamSvg) {
+      roamSvg.innerHTML = renderPinpuffSvg({ size: 54, mood: currentMood, accentHex: currentAccent });
+    }
+  }
+
+  function showRoamBubble(text) {
+    const bubble = el("pinpuffRoamBubble");
+    if (!bubble) return;
+    bubble.textContent = text;
+    bubble.classList.remove("hidden");
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => bubble.classList.add("hidden"), 2000);
   }
 
   function jump(tip) {
-    update("celebrate", tip);
+    const nextMood = CLICK_MOODS[moodCycleIdx % CLICK_MOODS.length];
+    moodCycleIdx += 1;
+    update(nextMood, tip);
     for (const sel of [
       el("mascotStageSlot")?.querySelector(".pinpuff-patrol"),
       el("mascotOnboardSlot")?.querySelector(".pinpuff-onboard-wrap"),
+      roamer.querySelector(".pinpuff-roamer-btn"),
     ]) {
       if (!sel) continue;
+      sel.classList.remove("is-jumping");
+      void sel.offsetWidth;
       sel.classList.add("is-jumping");
       setTimeout(() => sel.classList.remove("is-jumping"), 680);
     }
   }
 
+  roamer.querySelector(".pinpuff-roamer-btn")?.addEventListener("click", () => {
+    const quip = ROAMER_QUIPS[moodCycleIdx % ROAMER_QUIPS.length];
+    showRoamBubble(quip);
+    onInteract?.(quip);
+  });
+
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  let roamX = Math.max(16, window.innerWidth - 96);
+  let roamDir = -1;
+  let scrollBounceY = 0;
+  let lastScrollY = window.scrollY;
+  let scrollResetTimer = null;
+
+  function applyRoamerTransform() {
+    const onboardOpen = !el("onboardingOverlay")?.classList.contains("hidden");
+    roamer.classList.toggle("hidden", onboardOpen);
+    const maxX = Math.max(16, window.innerWidth - 76);
+    roamX = Math.min(maxX, Math.max(16, roamX));
+    roamer.style.transform = `translate3d(${Math.round(roamX)}px, ${Math.round(scrollBounceY)}px, 0)`;
+  }
+
+  if (!reduced) {
+    window.addEventListener("scroll", () => {
+      const dy = window.scrollY - lastScrollY;
+      lastScrollY = window.scrollY;
+      scrollBounceY = Math.max(-28, Math.min(28, dy * 0.45));
+      if (Math.abs(dy) > 25) update("surprised");
+      applyRoamerTransform();
+      clearTimeout(scrollResetTimer);
+      scrollResetTimer = setTimeout(() => {
+        scrollBounceY = 0;
+        update("idle");
+        applyRoamerTransform();
+      }, 220);
+    }, { passive: true });
+
+    setInterval(() => {
+      const maxX = Math.max(24, window.innerWidth - 84);
+      roamX += roamDir * 18;
+      if (roamX <= 18) {
+        roamX = 18;
+        roamDir = 1;
+      } else if (roamX >= maxX) {
+        roamX = maxX;
+        roamDir = -1;
+      }
+      applyRoamerTransform();
+    }, 900);
+  }
+
+  window.addEventListener("resize", applyRoamerTransform);
   update("idle", "Ready to turn your idea into factory specs.");
-  return { update, jump };
+  applyRoamerTransform();
+  return { update, jump, syncVisibility: applyRoamerTransform };
 }

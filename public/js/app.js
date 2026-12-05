@@ -1,4 +1,4 @@
-import { createMascotController } from "/js/mascot.js?v=3";
+import { createMascotController } from "/js/mascot.js?v=4";
 import { createOnboarding } from "/js/onboarding.js?v=8";
 import {
   PRESET_ART_MAP,
@@ -42,7 +42,12 @@ const state = {
 };
 
 const el = (id) => document.getElementById(id);
-const mascot = createMascotController(el);
+const mascot = createMascotController(el, {
+  onInteract: (quip) => {
+    playSfx("pop");
+    mascot.jump(quip);
+  },
+});
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get("demo") === "1") el("demoToggle").checked = true;
 
