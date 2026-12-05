@@ -367,45 +367,89 @@ el("clearArtBtn").addEventListener("click", () => {
 });
 
 let recorder = null;
+let speechRec = null;
 let chunks = [];
+
+function pickAudioMime() {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") return "";
+  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  return candidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+}
+
 el("micBtn").addEventListener("click", async () => {
   if (recorder && recorder.state === "recording") {
     recorder.stop();
+    if (speechRec) {
+      try { speechRec.stop(); } catch {}
+    }
     el("micBtn").textContent = "Record Voice";
     return;
   }
+
+  const SpeechCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechCtor) {
+    try {
+      const baseText = el("constraintsInput").value.trim();
+      speechRec = new SpeechCtor();
+      speechRec.continuous = true;
+      speechRec.interimResults = true;
+      speechRec.lang = "en-US";
+      speechRec.onresult = (ev) => {
+        let transcript = "";
+        for (let i = 0; i < ev.results.length; i++) {
+          transcript += ev.results[i][0].transcript;
+        }
+        el("constraintsInput").value = baseText ? `${baseText} ${transcript.trim()}` : transcript.trim();
+      };
+      speechRec.onerror = () => {};
+      speechRec.start();
+    } catch {
+      speechRec = null;
+    }
+  }
+
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    if (speechRec) {
+      el("micStatus").textContent = "Dictating live text...";
+      return;
+    }
     el("micStatus").textContent = "Voice recording unavailable in this browser.";
     return;
   }
+
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const mime = MediaRecorder.isTypeSupported("audio/webm")
-      ? "audio/webm"
-      : MediaRecorder.isTypeSupported("audio/mp4")
-        ? "audio/mp4"
-        : "";
+    const mime = pickAudioMime();
     recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
     chunks = [];
     recorder.ondataavailable = (ev) => {
-      if (ev.data.size > 0) chunks.push(ev.data);
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
     };
     recorder.onstop = () => {
-      const type = mime || recorder.mimeType || "audio/webm";
-      const blob = new Blob(chunks, { type });
+      const rawType = mime || recorder.mimeType || "audio/webm";
+      const cleanType = rawType.split(";")[0].replace(/^video\//, "audio/");
+      const blob = new Blob(chunks, { type: cleanType });
+      stream.getTracks().forEach((t) => t.stop());
+      if (blob.size === 0) {
+        el("micStatus").textContent = "No audio captured — speak for at least 1 second.";
+        return;
+      }
       const reader = new FileReader();
       reader.onloadend = () => {
         state.audioBase64 = String(reader.result).split(",")[1];
-        state.audioMimeType = type;
-        el("micStatus").textContent = `Audio ready (${Math.round(blob.size / 1024)} KB)`;
+        state.audioMimeType = cleanType;
+        const demoHint = el("demoToggle").checked ? " (uncheck Demo Mode for live AI)" : "";
+        el("micStatus").textContent = `Audio ready (${Math.round(blob.size / 1024)} KB)${demoHint}`;
       };
       reader.readAsDataURL(blob);
-      stream.getTracks().forEach((t) => t.stop());
     };
-    recorder.start();
+    recorder.start(250);
     el("micBtn").textContent = "Stop Recording";
-    el("micStatus").textContent = "Listening...";
+    el("micStatus").textContent = speechRec ? "Listening & dictating..." : "Listening...";
   } catch {
+    if (speechRec) {
+      try { speechRec.stop(); } catch {}
+    }
     el("micStatus").textContent = "Microphone access denied or unavailable.";
   }
 });
