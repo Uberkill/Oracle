@@ -1,10 +1,12 @@
 import * as THREE from "three";
+import { createOnboarding } from "/onboarding.js?v=1";
 
 const STORAGE_KEYS = {
   creator: "oracle_creator_name",
   accessCode: "oracle_access_code",
   onboarded: "oracle_onboarded",
   builderMode: "oracle_builder_mode",
+  sfx: "oracle_sfx",
 };
 
 const state = {
@@ -501,16 +503,6 @@ el("downloadSvgBtn").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 });
 
-function openSetupModal() {
-  el("setupModal").classList.remove("hidden");
-  el("setupModal").classList.add("flex");
-}
-
-function closeSetupModal() {
-  el("setupModal").classList.add("hidden");
-  el("setupModal").classList.remove("flex");
-}
-
 for (const btn of document.querySelectorAll(".profileBtn")) {
   btn.addEventListener("click", () => {
     state.builderMode = btn.dataset.profile;
@@ -518,43 +510,20 @@ for (const btn of document.querySelectorAll(".profileBtn")) {
   });
 }
 
-el("openSetupBtn").addEventListener("click", openSetupModal);
-el("closeSetupBtn").addEventListener("click", () => {
-  localStorage.setItem(STORAGE_KEYS.onboarded, "1");
-  state.onboarded = true;
-  closeSetupModal();
+const onboarding = createOnboarding({
+  el,
+  storageKeys: STORAGE_KEYS,
+  state,
+  syncCreatorUi,
+  setStage,
+  runAnalyze,
 });
-el("saveSetupBtn").addEventListener("click", () => {
-  state.creatorName = el("creatorNameInput").value.trim();
-  state.accessCode = el("accessCodeInput").value.trim();
-  state.onboarded = true;
-  localStorage.setItem(STORAGE_KEYS.creator, state.creatorName);
-  localStorage.setItem(STORAGE_KEYS.accessCode, state.accessCode);
-  localStorage.setItem(STORAGE_KEYS.builderMode, state.builderMode);
-  localStorage.setItem(STORAGE_KEYS.onboarded, "1");
-  syncCreatorUi();
-  if (state.spec && state.cost) {
-    el("rfqBox").textContent = formatRfq(el("rfqBox").textContent.replace(/^Studio \/ Creator: .*\n/, ""));
-  }
-  closeSetupModal();
-});
-el("resetOnboardingBtn").addEventListener("click", () => {
-  localStorage.removeItem(STORAGE_KEYS.onboarded);
-  localStorage.removeItem(STORAGE_KEYS.builderMode);
-  localStorage.removeItem(STORAGE_KEYS.creator);
-  localStorage.removeItem(STORAGE_KEYS.accessCode);
-  state.onboarded = false;
-  state.builderMode = "guided";
-  state.creatorName = "";
-  state.accessCode = "";
-  syncCreatorUi();
-  setStage("idea");
-  openSetupModal();
-});
+
+el("openSetupBtn").addEventListener("click", onboarding.open);
 
 window.addEventListener("resize", detectDeviceLayout);
 window.addEventListener("orientationchange", detectDeviceLayout);
 detectDeviceLayout();
 syncCreatorUi();
 setStage("idea");
-if (!state.onboarded) openSetupModal();
+if (!state.onboarded) onboarding.open();
