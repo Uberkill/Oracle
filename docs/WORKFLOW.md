@@ -29,3 +29,4 @@ When deploying updates to Cloud Run, connect the service to `Uberkill/Oracle`.
 3. Set the target branch to `oracle` (or merge `oracle` into `main` first).
 4. Set the build type to `Dockerfile` on port `8080`.
 5. Add `GEMINI_API_KEY` as a runtime environment variable in Cloud Run.
+6. See [Deployment Runbook](DEPLOY-TROUBLESHOOTING.md) for Developer Connect IAM fixes, Vercel, and tunnel options.
