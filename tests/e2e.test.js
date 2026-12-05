@@ -33,15 +33,19 @@ try {
   await page.getByRole("button", { name: "Launch Workbench" }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
 
+  // Starter should hydrate Stage 2 directly with Bottle shape + sample bottle/mountain art
+  await page.getByRole("heading", { name: "Design & Packaging" }).waitFor({ state: "visible" });
+  assert.equal(await page.locator("#shapeSelect").inputValue(), "bottle");
+
   // Verify Setup opens Settings Bar cleanly
   await page.getByRole("button", { name: "Setup" }).click();
   await page.getByRole("button", { name: "Close" }).click();
 
   // Stage 1: Sample Bottle + Mountain overlay + Demo preset
   await page.getByRole("button", { name: "1. Idea" }).click();
+  await page.getByText(/Base: sample-bottle\.png/i).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Bottle", exact: true }).click();
   await page.getByRole("button", { name: "+ Mountain" }).click();
-  await page.getByText(/Base: sample-bottle\.png/i).waitFor({ state: "visible" });
 
   const demoCheckbox = page.getByLabel("Demo");
   if (!(await demoCheckbox.isChecked())) await demoCheckbox.check();

@@ -6,13 +6,14 @@ const LYRIC_WORDS = [
   "and", "export", "a", "factory", "RFQ", "in", "seconds."
 ];
 
-export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setStage, runAnalyze }) {
+export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setStage, applyStarter }) {
   let slideIndex = 0;
   let lyricsTimer = null;
   let splashTimer = null;
   let decisionAbort = null;
   let decisionSeq = 0;
   let recommendedPreset = null;
+  let selectedGoal = null;
   let ttsAbort = null;
   let ttsAudio = null;
   let ttsObjectUrl = null;
@@ -238,6 +239,7 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
         other.classList.toggle("bg-white", !selected);
       }
       requestDecision(btn.dataset.goal);
+      selectedGoal = btn.dataset.goal;
     });
   }
   el("onboardBackBtn").addEventListener("click", () => {
@@ -270,16 +272,19 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     localStorage.setItem(storageKeys.onboarded, "1");
     syncCreatorUi();
     close();
-    if (recommendedPreset) {
-      const presetToRun = recommendedPreset;
+    if (recommendedPreset || selectedGoal) {
+      const presetToRun = recommendedPreset || "boxed_merch";
+      const goalToRun = selectedGoal || "";
       recommendedPreset = null;
-      await runAnalyze(presetToRun, "design");
+      selectedGoal = null;
+      await applyStarter(goalToRun, presetToRun);
     }
   });
   function restart() {
     stopLyrics();
     if (decisionAbort) decisionAbort.abort();
     recommendedPreset = null;
+    selectedGoal = null;
     slideIndex = 0;
     localStorage.removeItem(storageKeys.onboarded);
     localStorage.removeItem(storageKeys.builderMode);

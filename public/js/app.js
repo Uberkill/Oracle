@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createMascotController } from "/js/mascot.js?v=3";
-import { createOnboarding } from "/js/onboarding.js?v=6";
+import { createOnboarding } from "/js/onboarding.js?v=7";
 import { isSfxEnabled, playSfx, setSfxEnabled } from "/js/sfx.js?v=1";
 
 const STORAGE_KEYS = {
@@ -1068,13 +1068,34 @@ for (const btn of document.querySelectorAll(".profileBtn")) {
   });
 }
 
+async function applyStarter(goal, preset) {
+  const g = String(goal || "").toLowerCase();
+  const cfg = /bottle/i.test(g)
+    ? { shape: "bottle", base: "bottle", art: "mountain", constraints: "500 insulated water bottles with custom wrap, powder coat, SEA" }
+    : /pin|keychain/i.test(g)
+      ? { shape: "pin", art: "pinpuff", constraints: "300 indie enamel pins with backing card, matte, SG/MY" }
+      : /print|poster/i.test(g)
+        ? { shape: "print", art: "monogram", constraints: "200 thick 300gsm A5 art prints, gloss, SG/MY" }
+        : /tote|apparel/i.test(g)
+          ? { shape: "box", art: "mountain", constraints: "250 heavyweight canvas tote bags, matte, SEA" }
+          : /sticker/i.test(g)
+            ? { shape: "print", art: "cat", constraints: "500 waterproof die-cut vinyl sticker packs, gloss" }
+            : { shape: "bottle", base: "bottle", art: "pinpuff", constraints: "300 custom creator water bottles with Pinpuff art" };
+
+  el("constraintsInput").value = cfg.constraints;
+  if (cfg.base) buildSampleGraphic(cfg.base, 0);
+  if (cfg.art) buildSampleGraphic(cfg.art, 1);
+  if (el("shapeSelect")) el("shapeSelect").value = cfg.shape;
+  await runAnalyze(preset, "design");
+}
+
 const onboarding = createOnboarding({
   el,
   storageKeys: STORAGE_KEYS,
   state,
   syncCreatorUi,
   setStage,
-  runAnalyze,
+  applyStarter,
 });
 
 el("openSetupBtn").addEventListener("click", () => {
