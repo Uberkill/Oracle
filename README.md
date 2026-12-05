@@ -12,6 +12,7 @@ Oracle is an idea-to-factory workbench built for Cloud Run and the Gemini API.
 
 ## Documentation
 
+- [Design Bible](docs/DESIGN-BIBLE.md) — Pop Studio tokens, typography, motion, onboarding, and responsive rules.
 - [Workflow Guide](docs/WORKFLOW.md) — Creator journey, branch rules, and Cloud Run deployment steps.
 - [UI/UX Reframe](docs/UX-REFRAME.md) — Three-stage Idea-First Workbench plan for the next design pass.
 - [Architecture](docs/ARCHITECTURE.md) — Backend modules, safety guards, and canonical terms.
