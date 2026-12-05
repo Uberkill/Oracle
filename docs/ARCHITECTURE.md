@@ -14,16 +14,23 @@ Oracle uses a single-container Cloud Run Backend-for-Frontend (`BFF`) with deter
 
 | File | Responsibility |
 | :--- | :--- |
-| `src/server.js` | Serves static assets and handles `/api/health`, `/api/cost`, and `/api/analyze`. |
+| `src/server.js` | Serves static assets and handles `/api/health`, `/api/cost`, `/api/analyze`, and `/api/onboard-recommend`. |
 | `src/ai-guard.js` | Enforces per-IP hourly limits, daily call caps, and `?demo=1` fixture fallback. |
 | `src/cost-engine.js` | Computes deterministic MOQ tiers, tooling amortization, and DFM preflight checks. |
 | `src/rfq-templates.js` | Renders localized RFQ text in `en`, `zh`, `ms`, and `id`. |
 | `src/fixtures.js` | Provides offline demo Spec payloads for `keychain_pin`, `print_book`, and `boxed_merch`. |
-| `public/index.html` | Defines the workbench layout and Tailwind integration. |
-| `public/css/styles.css` | Defines Pop Studio color tokens, button physics, and motion rules. |
-| `public/js/app.js` | Manages image downscaling, `MediaRecorder` audio capture, 2D canvas, and Three.js box. |
-| `public/js/onboarding.js` | Manages four-slide onboarding, synth SFX, Audio Lyrics, and Decision API calls. |
-| `public/js/mascot.js` | Renders and animates the Pinpuff SVG mascot across stages. |
+| `public/index.html` | Defines the four-slide onboarding, three-stage workbench, and Tailwind integration. |
+| `public/css/styles.css` | Defines Pop Studio color tokens, button physics, spinner, and motion rules. |
+| `public/js/app.js` | Manages two-image compression, `MediaRecorder` dictation, 2D canvas, and shape-aware Three.js meshes. |
+| `public/js/onboarding.js` | Manages Splash-to-Welcome intro, dot progress, Voice Walkthrough, and Decision API calls. |
+| `public/js/mascot.js` | Renders and animates the Pinpuff SVG mascot across onboarding and stages. |
+| `public/js/sfx.js` | Synthesizes Web Audio feedback across buttons, lyrics, and exports. |
+
+## Gemini Model Routing
+
+1. Vision reasoning and Spec extraction use `gemini-2.5-flash` with `gemini-3-flash-preview` fallback on non-200 responses.
+2. Product image generation cascades through `gemini-3.1-flash-lite-image`, `gemini-3.1-flash-image`, and `gemini-2.5-flash-image`.
+3. When image models hit `429` limits, `src/server.js` generates a shape-aware SVG composite fallback.
 
 ## Safety and Cost Controls
 

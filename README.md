@@ -22,6 +22,7 @@ Oracle is an idea-to-factory workbench built for Cloud Run and the Gemini API.
 ```bash
 cp .env.example .env
 npm install
+npm run lint
 npm test
 npm start
 ```

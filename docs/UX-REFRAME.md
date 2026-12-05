@@ -16,18 +16,18 @@ The current interface displays all five panels simultaneously on one grid. Creat
 
 Present one focused entry canvas when the Creator opens Oracle.
 
-- **Path A (Visual):** Drop a sketch, upload artwork, or capture a photo.
-- **Path B (Voice or Text):** Record voice constraints or type a plain-English goal.
-- **Path C (Starter Preset):** Pick a prebuilt preset (`keychain_pin`, `print_book`, or `boxed_merch`).
+- **Path A (Visual):** Snap or upload one base item photo (`Image 1`), or add an optional graphic overlay (`Image 2`).
+- **Path B (Sample Gallery):** Load a sample bottle, pin base, or artist graphic directly into the canvas.
+- **Path C (Voice or Text):** Record voice dictation, type plain-English goals, or pick a quick starter preset.
 
-When the Creator submits an idea, Oracle generates the initial Spec and transitions to Stage 2.
+When the Creator submits an idea, Oracle identifies `detectedObject` and `printZone` and transitions to Stage 2.
 
 ### Stage 2: Design Studio
 
-Focus the viewport on live visual iteration.
+Focus the viewport on live visual iteration and shape-aware 3D rendering.
 
-- Keep artwork preview, box color picker, finish selector, and dimensions in one left control rail.
-- Display the 2D packaging canvas and interactive 3D Three.js box side by side.
+- Display the AI-generated product render (`#generatedMockupBox`), 2D canvas, and shape-aware Three.js mesh (`bottle`, `pin`, `print`, `box`).
+- Provide controls for quantity, region, finish, body color, **3D Item Shape**, and **Graphic Scale**.
 - Update the SVG Dieline and three-point DFM preflight warnings on every control change.
 
 ### Stage 3: Factory & RFQ

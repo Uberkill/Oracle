@@ -35,10 +35,12 @@ Oracle pairs high-contrast ink with strong pastel surfaces to maintain a `>= 4.5
 
 Oracle launches a full-screen four-slide onboarding experience on first visit (`oracle_onboarded !== "1"`).
 
-1. **Slide 1 (Welcome):** Reveals the SVG emblem and unlocks Web Audio synth sound effects on user tap.
-2. **Slide 2 (Visual Studio):** Demonstrates rough sketch transformation into a 3D box and SVG Dieline.
-3. **Slide 3 (Audio Lyrics and Decision):** Highlights spoken captions via a deterministic timer and calls `POST /api/onboard-recommend`.
-4. **Slide 4 (Profile and Access):** Saves Creator name, Builder Mode (`guided` or `pro`), and optional access code.
+1. **Slide 1 (Splash to Welcome):** Centers Pinpuff with `Oracle`, then reveals `Welcome to Oracle`.
+2. **Slide 2 (Visual Studio):** Demonstrates snapping an object photo plus optional graphic to produce a mockup and Dieline.
+3. **Slide 3 (Quick Recommender):** Plays a synced Voice Walkthrough (`#lyricsBox`) and calls `POST /api/onboard-recommend`.
+4. **Slide 4 (Workspace Setup):** Saves Creator name, Builder Mode (`guided` or `pro`), and optional access code.
+
+Keep the onboarding top bar minimal with four pastel progress dots (`#onboardDots`) and a **Skip** button. Control global sound effects from `#headerSfxBtn` in the main header.
 
 > [!NOTE]
 > Use `AbortController` with a 4-second timeout on Decision requests so fast navigation never overwrites later state.
@@ -54,6 +56,7 @@ Oracle launches a full-screen four-slide onboarding experience on first visit (`
 
 Run these checks before pushing any UI or backend change to `oracle`:
 
-1. Run `npm test` to verify `src/cost-engine.js`.
-2. Run `node --check` on `src/server.js`, `public/app.js`, and `public/onboarding.js`.
-3. Verify Stage 1 to Stage 3 transitions, onboarding reset, and mobile rotation in Chrome DevTools.
+1. Run `npm run lint` to validate syntax across all JavaScript modules.
+2. Run `npm test` to verify `src/cost-engine.js` and edge-case assertions.
+3. Run `node tests/combine-images.test.js` to verify live one-photo and two-photo vision reasoning.
+4. Verify Stage 1 to Stage 3 transitions, onboarding reset, and mobile rotation in Chrome DevTools.

@@ -26,4 +26,26 @@ assert.ok(cost.moqComparison[3].landedUnitSgd < cost.moqComparison[0].landedUnit
 const zhRfq = generateRfq({ ...spec, rfqLanguage: "zh" }, cost);
 assert.ok(zhRfq.includes("Cat Keychain"));
 
+// Edge case: thin keychain + low-res artwork warnings
+const thinLowRes = calculateLandedCost({
+  ...spec,
+  dimensionsMm: { w: 50, h: 60, d: 1 },
+  imageWidthPx: 320,
+});
+assert.ok(thinLowRes.preflightWarnings.some((w) => w.includes("thickness")));
+assert.ok(thinLowRes.preflightWarnings.some((w) => w.includes("Low artwork resolution")));
+
+// Edge case: generic fallback category + over-budget flag + ms/id RFQs
+const genericCost = calculateLandedCost({
+  ...spec,
+  category: "generic",
+  quantity: 10000,
+  targetUnitBudgetSgd: 0.5,
+  region: "china",
+});
+assert.equal(genericCost.isEstimateGeneral, true);
+assert.equal(genericCost.withinBudget, false);
+assert.ok(generateRfq({ ...spec, rfqLanguage: "ms" }, genericCost).includes("sebut harga"));
+assert.ok(generateRfq({ ...spec, rfqLanguage: "id" }, genericCost).includes("Permintaan Penawaran"));
+
 console.log("cost-engine.test.js passed");

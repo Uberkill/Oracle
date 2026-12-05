@@ -487,7 +487,7 @@ function applyArtworkSlot(slotIdx, img, label) {
     label,
     dims: `${img.width}x${img.height}px -> ${c.width}x${c.height}px`,
   };
-  if (slotIdx === 0 || !state.artImg) state.artImg = img;
+  if (slotIdx === 1 || !state.artImg) state.artImg = img;
   el(slotIdx === 0 ? "artPreview" : "artPreview2").src = dataUrl;
   el(slotIdx === 0 ? "previewBox" : "previewBox2").classList.remove("hidden");
   el("clearArtBtn").classList.remove("hidden");
@@ -523,30 +523,89 @@ bindImageInput("cameraInput", 0);
 bindImageInput("fileInput", 0);
 bindImageInput("fileInput2", 1);
 
-el("sampleArtBtn").addEventListener("click", () => {
-  const targetSlot = state.images[0] && !state.images[1] ? 1 : 0;
+function buildSampleGraphic(kind, slotIdx) {
   const c = document.createElement("canvas");
   c.width = 480;
   c.height = 480;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = targetSlot === 0 ? "#ffe373" : "#9bb7ff";
-  ctx.fillRect(0, 0, 480, 480);
-  ctx.strokeStyle = "#18181b";
-  ctx.lineWidth = 14;
-  ctx.beginPath();
-  ctx.arc(240, 240, 175, 0, Math.PI * 2);
-  ctx.fillStyle = targetSlot === 0 ? "#7ce8b5" : "#ff9f89";
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#18181b";
-  ctx.font = "900 34px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(targetSlot === 0 ? "ORACLE" : "BADGE", 240, 450);
+
+  if (kind === "bottle") {
+    ctx.fillStyle = "#fffbf2";
+    ctx.fillRect(0, 0, 480, 480);
+    ctx.fillStyle = "#18181b";
+    ctx.fillRect(195, 48, 90, 42);
+    ctx.fillStyle = "#7ce8b5";
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.roundRect(156, 98, 168, 326, 26);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#18181b";
+    ctx.font = "800 22px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("500ML BOTTLE", 240, 270);
+  } else if (kind === "mountain") {
+    ctx.fillStyle = "#fff0ec";
+    ctx.fillRect(0, 0, 480, 480);
+    ctx.fillStyle = "#ff9f89";
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(70, 370);
+    ctx.lineTo(200, 140);
+    ctx.lineTo(310, 290);
+    ctx.lineTo(360, 210);
+    ctx.lineTo(420, 370);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(340, 118, 42, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffe373";
+    ctx.fill();
+    ctx.stroke();
+  } else if (kind === "monogram") {
+    ctx.fillStyle = "#7ce8b5";
+    ctx.fillRect(0, 0, 480, 480);
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 16;
+    ctx.strokeRect(44, 44, 392, 392);
+    ctx.fillStyle = "#18181b";
+    ctx.font = "900 108px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("ORCL", 240, 275);
+  } else {
+    ctx.fillStyle = "#fffbf2";
+    ctx.fillRect(0, 0, 480, 480);
+    ctx.fillStyle = "#ffe373";
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.arc(240, 250, 150, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ff9f89";
+    ctx.beginPath();
+    ctx.ellipse(145, 265, 26, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(335, 265, 26, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#18181b";
+    ctx.beginPath();
+    ctx.arc(190, 225, 16, 0, Math.PI * 2);
+    ctx.arc(290, 225, 16, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const img = new Image();
-  img.onload = () => applyArtworkSlot(targetSlot, img, targetSlot === 0 ? "sample-base.png" : "sample-badge.png");
+  img.onload = () => applyArtworkSlot(slotIdx, img, `sample-${kind}.png`);
   img.src = c.toDataURL("image/png");
-});
+}
+
+el("sampleArtBtn").addEventListener("click", () => buildSampleGraphic("bottle", 0));
+for (const btn of document.querySelectorAll(".sampleOverlayBtn")) {
+  btn.addEventListener("click", () => buildSampleGraphic(btn.dataset.sampleArt, 1));
+}
 
 el("clearArtBtn").addEventListener("click", () => {
   state.images = [null, null];

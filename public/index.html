@@ -109,16 +109,19 @@
               </label>
               <button id="sampleArtBtn" type="button" class="pop-btn inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-bold text-zinc-900">
                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                Sample
+                Sample Bottle
               </button>
               <button id="clearArtBtn" type="button" class="hidden rounded-lg border-2 border-zinc-900 bg-white px-2.5 py-2 text-xs font-bold text-zinc-900">Clear</button>
             </div>
-            <div class="mt-2 flex flex-wrap items-center gap-2">
+            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
               <label class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-zinc-900 bg-white px-2.5 py-0.5 text-[11px] font-bold text-zinc-800 hover:bg-[#9bb7ff]/40">
                 <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Optional: Add Graphic Overlay (2nd Image)
+                Add Graphic (2nd Image)
                 <input id="fileInput2" type="file" accept="image/*" class="hidden" />
               </label>
+              <button type="button" data-sample-art="pinpuff" class="sampleOverlayBtn rounded-full border border-zinc-900 bg-[#ffe373] px-2.5 py-0.5 text-[11px] font-bold text-zinc-900 hover:bg-amber-300">Art: Pinpuff</button>
+              <button type="button" data-sample-art="mountain" class="sampleOverlayBtn rounded-full border border-zinc-900 bg-[#ff9f89]/80 px-2.5 py-0.5 text-[11px] font-bold text-zinc-900 hover:bg-[#ff9f89]">Art: Mountain</button>
+              <button type="button" data-sample-art="monogram" class="sampleOverlayBtn rounded-full border border-zinc-900 bg-[#7ce8b5]/80 px-2.5 py-0.5 text-[11px] font-bold text-zinc-900 hover:bg-[#7ce8b5]">Art: Monogram</button>
             </div>
             <p id="artMetaLine" class="mt-2 text-[11px] font-bold text-zinc-800"></p>
             <div id="previewGrid" class="mt-2 grid grid-cols-2 gap-2">
