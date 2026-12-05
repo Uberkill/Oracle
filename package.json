@@ -1,8 +1,8 @@
 {
-  "name": "merch-oracle",
+  "name": "oracle",
   "version": "1.0.0",
   "type": "module",
-  "description": "Creator-to-Factory Workbench for JustBuildLah (Gemini 4 + Cloud Run)",
+  "description": "Idea-to-Factory Workbench for JustBuildLah (Gemini 4 + Cloud Run)",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

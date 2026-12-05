@@ -261,7 +261,7 @@ el("downloadSvgBtn").addEventListener("click", () => {
 </svg>`;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-  a.download = "merch-oracle-dieline.svg";
+  a.download = "oracle-dieline.svg";
   a.click();
 });
 

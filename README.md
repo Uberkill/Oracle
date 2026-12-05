@@ -1,20 +1,20 @@
-# Merch Oracle
+# Oracle
 
-Merch Oracle is a creator-to-factory workbench built for JustBuildLah (Gemini 4 + Google Cloud Run).
+Oracle is an idea-to-factory workbench built for Cloud Run and the Gemini API.
 
-## What It Does
+## What Oracle Does
 
-1. Upload a product photo, sketch, or artwork from desktop or mobile.
-2. Record casual voice constraints (Gemini Audio) or type goals without manufacturing jargon.
-3. Compute deterministic unit cost, tooling amortization, and regional shipping (`SG/MY`, `SEA`, `China`).
-4. Preview artwork on a 2D packaging canvas, rotate a Three.js 3D box, and download a parametric SVG dieline.
-5. Copy a manufacturer-ready RFQ in English, Mandarin, Bahasa Melayu, or Bahasa Indonesia.
+1. Captures an artwork upload, product photo, or voice constraint from a Creator.
+2. Extracts a validated JSON Spec through the Cloud Run backend.
+3. Computes deterministic MOQ tiers, tooling amortization, and regional shipping (`SG/MY`, `SEA`, `China`).
+4. Renders a 2D packaging canvas, a 3D Three.js box, and a parametric SVG Dieline.
+5. Generates a factory-ready RFQ in English, Mandarin, Bahasa Melayu, or Bahasa Indonesia.
 
-## Architecture
+## Documentation
 
-- **Cloud Run BFF (`src/server.js`):** Holds `GEMINI_API_KEY` in server environment variables and validates Gemini JSON output with `zod`.
-- **Metering & Circuit Breaker (`src/ai-guard.js`):** Enforces per-IP rate limits, a daily call cap, an optional `DEMO_ACCESS_CODE`, and `?demo=1` fixtures.
-- **Deterministic Cost Engine (`src/cost-engine.js`):** Computes MOQ tiers (`100 / 300 / 500 / 1000`) and preflight warnings without LLM price guessing.
+- [Workflow Guide](docs/WORKFLOW.md) — Creator journey, branch rules, and Cloud Run deployment steps.
+- [UI/UX Reframe](docs/UX-REFRAME.md) — Three-stage Idea-First Workbench plan for the next design pass.
+- [Architecture](docs/ARCHITECTURE.md) — Backend modules, safety guards, and canonical terms.
 
 ## Run Locally
 
@@ -25,4 +25,7 @@ npm test
 npm start
 ```
 
-Open `http://localhost:8080`. Add `?demo=1` to run offline fixtures without calling Gemini.
+Open `http://localhost:8080` in a browser. When testing without an API key, append `?demo=1`.
+
+> [!NOTE]
+> The local directory remains `merch-oracle` to preserve active preview tunnels while all commits target the `oracle` branch.
