@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createMascotController } from "/js/mascot.js?v=2";
+import { createMascotController } from "/js/mascot.js?v=3";
 import { createOnboarding } from "/js/onboarding.js?v=5";
 import { isSfxEnabled, playSfx, setSfxEnabled } from "/js/sfx.js?v=1";
 
@@ -819,6 +819,13 @@ function triggerMascotJump() {
 
 el("mascotStageSlot").addEventListener("click", triggerMascotJump);
 el("mascotStageSlot").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" || ev.key === " ") {
+    ev.preventDefault();
+    triggerMascotJump();
+  }
+});
+el("mascotOnboardSlot")?.addEventListener("click", triggerMascotJump);
+el("mascotOnboardSlot")?.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" || ev.key === " ") {
     ev.preventDefault();
     triggerMascotJump();
