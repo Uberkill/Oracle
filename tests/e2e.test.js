@@ -60,6 +60,16 @@ try {
   await page.locator("#finishSelect").selectOption("powder_coat");
   await page.locator("#shapeSelect").selectOption("bottle");
   await page.locator("#stage-design").getByRole("button", { name: "Cat Mascot" }).click();
+  await page.locator("#studioUploadArtInput").setInputFiles({
+    name: "custom-star.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#7ce8b5" stroke="#18181b" stroke-width="6"/></svg>'),
+  });
+  await page.locator("#artSizeRange").fill("95");
+  await page.locator("#artSizeRange").dispatchEvent("input");
+  await page.locator("#artSizeVal").getByText("95%").waitFor({ state: "visible" });
+  await page.locator("#dpiSelect").selectOption("600");
+  await page.locator("#dpiMetaBadge").getByText(/600 DPI/i).waitFor({ state: "visible" });
   await page.locator("#dimWInput").fill("140");
   await page.locator("#dimWInput").dispatchEvent("change");
   await page.waitForTimeout(250);

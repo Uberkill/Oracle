@@ -22,7 +22,8 @@ body {
 }
 
 #threeMount,
-#threeMount canvas {
+#threeMount canvas,
+#packCanvas {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;

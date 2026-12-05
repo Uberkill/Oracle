@@ -21,6 +21,10 @@ const state = {
   audioBase64: null,
   audioMimeType: null,
   artImg: null,
+  artSizePct: 75,
+  artOffsetX: 0,
+  artOffsetY: 0,
+  printDpi: 300,
   inFlight: false,
   creatorName: localStorage.getItem(STORAGE_KEYS.creator) || "",
   accessCode: localStorage.getItem(STORAGE_KEYS.accessCode) || "",
@@ -273,16 +277,20 @@ function drawPackagingCanvas() {
   ctx.strokeRect(26, 26, canvas.width - 52, canvas.height - 52);
   ctx.restore();
 
-  const scaleMode = el("artScaleSelect")?.value || "standard";
-  const targetBox = scaleMode === "large" ? 245 : scaleMode === "compact" ? 130 : 185;
+  const pct = Number(state.artSizePct) || 75;
+  const targetBox = Math.round(240 * (pct / 100));
   const isBottle = inferShapeFromSpec(state.spec) === "bottle";
   const maxW = isBottle ? Math.min(targetBox, canvas.width * 0.46) : targetBox;
 
   if (state.artImg) {
-    const scale = Math.min(maxW / state.artImg.width, targetBox / state.artImg.height);
-    const w = state.artImg.width * scale;
-    const h = state.artImg.height * scale;
-    ctx.drawImage(state.artImg, (canvas.width - w) / 2, (canvas.height - h) / 2 - 10, w, h);
+    const imgW = state.artImg.width || state.artImg.naturalWidth || 480;
+    const imgH = state.artImg.height || state.artImg.naturalHeight || 480;
+    const scale = Math.min(maxW / imgW, targetBox / imgH);
+    const w = imgW * scale;
+    const h = imgH * scale;
+    const drawX = (canvas.width - w) / 2 + (state.artOffsetX || 0);
+    const drawY = (canvas.height - h) / 2 - 10 + (state.artOffsetY || 0);
+    ctx.drawImage(state.artImg, drawX, drawY, w, h);
   } else {
     ctx.fillStyle = inkColor;
     ctx.font = "bold 18px sans-serif";
@@ -306,6 +314,17 @@ function drawPackagingCanvas() {
     threeCtx.boxTexture.needsUpdate = true;
     threeCtx.renderFrame?.();
   }
+}
+
+function updateDpiBadge() {
+  const badge = el("dpiMetaBadge");
+  if (!badge) return;
+  const dpi = Number(el("dpiSelect")?.value || state.printDpi || 300);
+  state.printDpi = dpi;
+  const d = state.spec?.dimensionsMm || { w: 60, h: 60 };
+  const pxW = Math.round(((d.w || 60) / 25.4) * dpi);
+  const pxH = Math.round(((d.h || 60) / 25.4) * dpi);
+  badge.textContent = `Target: ${pxW}x${pxH}px @ ${dpi} DPI`;
 }
 
 function detectDeviceLayout() {
@@ -430,6 +449,7 @@ function renderResult(data) {
   }
   el("rfqBox").textContent = formatRfq(data.rfq);
   renderSourcingLinks(data.spec);
+  updateDpiBadge();
   syncCreatorUi();
   mascot.update("design", `Styled ${data.spec.productName}`, data.spec.boxColorHex);
   drawPackagingCanvas();
@@ -604,19 +624,24 @@ async function runAnalyze(preset = null, targetStage = "design") {
 }
 
 function applyArtworkSlot(slotIdx, img, label) {
-  if (slotIdx === 0) state.imageWidthPx = img.width;
+  const rawW = img.width || img.naturalWidth || 480;
+  const rawH = img.height || img.naturalHeight || 480;
+  if (slotIdx === 0) state.imageWidthPx = rawW;
   const maxDim = 1024;
-  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const scale = Math.min(1, maxDim / Math.max(rawW, rawH));
   const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale);
-  c.height = Math.round(img.height * scale);
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  const dataUrl = c.toDataURL("image/jpeg", 0.85);
+  c.width = Math.max(1, Math.round(rawW * scale));
+  c.height = Math.max(1, Math.round(rawH * scale));
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  const mimeType = slotIdx === 1 ? "image/png" : "image/jpeg";
+  const dataUrl = slotIdx === 1 ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.85);
   state.images[slotIdx] = {
     base64: dataUrl.split(",")[1],
-    mimeType: "image/jpeg",
+    mimeType,
     label,
-    dims: `${img.width}x${img.height}px -> ${c.width}x${c.height}px`,
+    dims: `${rawW}x${rawH}px -> ${c.width}x${c.height}px`,
   };
   if (slotIdx === 1 || !state.artImg) state.artImg = img;
   el(slotIdx === 0 ? "artPreview" : "artPreview2").src = dataUrl;
@@ -640,6 +665,10 @@ function bindImageInput(inputId, slotIdx) {
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(objectUrl);
+      if (!img.width || !img.height) {
+        img.width = 480;
+        img.height = 480;
+      }
       applyArtworkSlot(slotIdx, img, file.name);
       e.target.value = "";
     };
@@ -680,8 +709,7 @@ function buildSampleGraphic(kind, slotIdx) {
     ctx.textAlign = "center";
     ctx.fillText("500ML BOTTLE", 240, 270);
   } else if (kind === "mountain") {
-    ctx.fillStyle = "#fff0ec";
-    ctx.fillRect(0, 0, 480, 480);
+    ctx.clearRect(0, 0, 480, 480);
     ctx.fillStyle = "#ff9f89";
     ctx.strokeStyle = "#18181b";
     ctx.lineWidth = 12;
@@ -700,8 +728,7 @@ function buildSampleGraphic(kind, slotIdx) {
     ctx.fill();
     ctx.stroke();
   } else if (kind === "cat") {
-    ctx.fillStyle = "#eef2ff";
-    ctx.fillRect(0, 0, 480, 480);
+    ctx.clearRect(0, 0, 480, 480);
     ctx.fillStyle = "#ff9f89";
     ctx.strokeStyle = "#18181b";
     ctx.lineWidth = 12;
@@ -725,18 +752,20 @@ function buildSampleGraphic(kind, slotIdx) {
     ctx.arc(240, 280, 18, 0.15, Math.PI - 0.15);
     ctx.stroke();
   } else if (kind === "monogram") {
+    ctx.clearRect(0, 0, 480, 480);
     ctx.fillStyle = "#7ce8b5";
-    ctx.fillRect(0, 0, 480, 480);
     ctx.strokeStyle = "#18181b";
     ctx.lineWidth = 16;
-    ctx.strokeRect(44, 44, 392, 392);
+    ctx.beginPath();
+    ctx.roundRect(56, 56, 368, 368, 40);
+    ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = "#18181b";
     ctx.font = "900 108px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("ORCL", 240, 275);
   } else {
-    ctx.fillStyle = "#fffbf2";
-    ctx.fillRect(0, 0, 480, 480);
+    ctx.clearRect(0, 0, 480, 480);
     ctx.fillStyle = "#ffe373";
     ctx.strokeStyle = "#18181b";
     ctx.lineWidth = 14;
@@ -770,9 +799,12 @@ el("clearArtBtn").addEventListener("click", () => {
   state.images = [null, null];
   state.imageWidthPx = null;
   state.artImg = null;
+  state.artOffsetX = 0;
+  state.artOffsetY = 0;
   el("cameraInput").value = "";
   el("fileInput").value = "";
   el("fileInput2").value = "";
+  if (el("studioUploadArtInput")) el("studioUploadArtInput").value = "";
   el("artMetaLine").textContent = "";
   el("previewBox").classList.add("hidden");
   el("previewBox2").classList.add("hidden");
@@ -917,8 +949,59 @@ el("shapeSelect").addEventListener("change", () => {
 });
 el("artScaleSelect").addEventListener("change", () => {
   playSfx("tap");
+  const map = { compact: 50, standard: 75, large: 100 };
+  const pct = map[el("artScaleSelect").value] || 75;
+  state.artSizePct = pct;
+  if (el("artSizeRange")) el("artSizeRange").value = String(pct);
+  if (el("artSizeVal")) el("artSizeVal").textContent = `${pct}%`;
   drawPackagingCanvas();
 });
+el("artSizeRange")?.addEventListener("input", () => {
+  const pct = Number(el("artSizeRange").value) || 75;
+  state.artSizePct = pct;
+  if (el("artSizeVal")) el("artSizeVal").textContent = `${pct}%`;
+  drawPackagingCanvas();
+});
+el("dpiSelect")?.addEventListener("change", () => {
+  playSfx("tap");
+  updateDpiBadge();
+});
+el("centerArtBtn")?.addEventListener("click", () => {
+  playSfx("tap");
+  state.artOffsetX = 0;
+  state.artOffsetY = 0;
+  drawPackagingCanvas();
+});
+(() => {
+  const pack = el("packCanvas");
+  if (!pack) return;
+  let dragging2d = false;
+  let startX = 0;
+  let startY = 0;
+  pack.addEventListener("pointerdown", (e) => {
+    dragging2d = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    try { pack.setPointerCapture(e.pointerId); } catch {}
+  });
+  const end2d = (e) => {
+    dragging2d = false;
+    try { pack.releasePointerCapture(e.pointerId); } catch {}
+  };
+  pack.addEventListener("pointerup", end2d);
+  pack.addEventListener("pointercancel", end2d);
+  pack.addEventListener("pointermove", (e) => {
+    if (!dragging2d) return;
+    const rect = pack.getBoundingClientRect();
+    const scaleX = pack.width / (rect.width || pack.width);
+    const scaleY = pack.height / (rect.height || pack.height);
+    state.artOffsetX = Math.max(-120, Math.min(120, (state.artOffsetX || 0) + (e.clientX - startX) * scaleX));
+    state.artOffsetY = Math.max(-120, Math.min(120, (state.artOffsetY || 0) + (e.clientY - startY) * scaleY));
+    startX = e.clientX;
+    startY = e.clientY;
+    drawPackagingCanvas();
+  });
+})();
 el("autoRotateBtn")?.addEventListener("click", () => {
   autoRotate = !autoRotate;
   playSfx("tap");
