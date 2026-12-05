@@ -356,7 +356,7 @@ app.post("/api/tts", async (req, res) => {
     return res.send(ttsCache.get(cacheKey));
   }
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || aiGuard.isDemoRequest(req)) {
+  if (!apiKey || req.query.demo === "1" || req.body?.demo === true) {
     return res.status(503).json({ error: "TTS unavailable in demo mode" });
   }
   try {
