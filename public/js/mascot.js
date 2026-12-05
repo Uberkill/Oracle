@@ -58,24 +58,26 @@ const MASCOT_CSS = `
   .pinpuff-roamer {
     position: fixed;
     left: 0;
-    bottom: 72px;
+    top: 0;
     z-index: 35;
     pointer-events: none;
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
-  }
-  @media (min-width: 640px) {
-    .pinpuff-roamer { bottom: 18px; }
   }
   .pinpuff-roamer-btn {
     pointer-events: auto;
-    cursor: pointer;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     background: transparent;
     border: 0;
     padding: 0;
     display: inline-flex;
     flex-direction: column;
     align-items: center;
+  }
+  .pinpuff-roamer-btn:active {
+    cursor: grabbing;
   }
   .pinpuff-bubble {
     margin-bottom: 4px;
@@ -205,10 +207,6 @@ export function createMascotController(el, { onInteract } = {}) {
   function update(mood = currentMood, tip = null, accentHex = currentAccent) {
     currentMood = mood;
     currentAccent = accentHex || "#7CE8B5";
-    const slot = el("mascotStageSlot");
-    if (slot) {
-      slot.innerHTML = `<span class="pinpuff-patrol">${renderPinpuffSvg({ size: "100%", mood: currentMood, accentHex: currentAccent })}</span>`;
-    }
     const tipEl = el("mascotTipText");
     if (tipEl && tip) tipEl.textContent = tip;
     const onboardSlot = el("mascotOnboardSlot");
@@ -217,7 +215,7 @@ export function createMascotController(el, { onInteract } = {}) {
     }
     const roamSvg = el("pinpuffRoamSvg");
     if (roamSvg) {
-      roamSvg.innerHTML = renderPinpuffSvg({ size: 54, mood: currentMood, accentHex: currentAccent });
+      roamSvg.innerHTML = renderPinpuffSvg({ size: 58, mood: currentMood, accentHex: currentAccent });
     }
   }
 
@@ -235,7 +233,6 @@ export function createMascotController(el, { onInteract } = {}) {
     moodCycleIdx += 1;
     update(nextMood, tip);
     for (const sel of [
-      el("mascotStageSlot")?.querySelector(".pinpuff-patrol"),
       el("mascotOnboardSlot")?.querySelector(".pinpuff-onboard-wrap"),
       roamer.querySelector(".pinpuff-roamer-btn"),
     ]) {
@@ -247,54 +244,101 @@ export function createMascotController(el, { onInteract } = {}) {
     }
   }
 
-  roamer.querySelector(".pinpuff-roamer-btn")?.addEventListener("click", () => {
-    const quip = ROAMER_QUIPS[moodCycleIdx % ROAMER_QUIPS.length];
-    showRoamBubble(quip);
-    onInteract?.(quip);
-  });
-
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   let roamX = Math.max(16, window.innerWidth - 96);
-  let roamDir = -1;
+  let roamY = Math.max(88, window.innerHeight - 130);
+  let vx = -0.55;
+  let vy = -0.35;
+  let dragging = false;
+  let dragMoved = false;
+  let pointerStartX = 0;
+  let pointerStartY = 0;
+  let originX = roamX;
+  let originY = roamY;
   let scrollBounceY = 0;
   let lastScrollY = window.scrollY;
   let scrollResetTimer = null;
 
+  function clampBounds() {
+    const maxX = Math.max(16, window.innerWidth - 76);
+    const maxY = Math.max(16, window.innerHeight - 86);
+    roamX = Math.min(maxX, Math.max(12, roamX));
+    roamY = Math.min(maxY, Math.max(12, roamY));
+    return { maxX, maxY };
+  }
+
   function applyRoamerTransform() {
     const onboardOpen = !el("onboardingOverlay")?.classList.contains("hidden");
     roamer.classList.toggle("hidden", onboardOpen);
-    const maxX = Math.max(16, window.innerWidth - 76);
-    roamX = Math.min(maxX, Math.max(16, roamX));
-    roamer.style.transform = `translate3d(${Math.round(roamX)}px, ${Math.round(scrollBounceY)}px, 0)`;
+    clampBounds();
+    roamer.style.transform = `translate3d(${Math.round(roamX)}px, ${Math.round(roamY + scrollBounceY)}px, 0)`;
   }
+
+  const roamerBtn = roamer.querySelector(".pinpuff-roamer-btn");
+  roamerBtn?.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    dragMoved = false;
+    pointerStartX = e.clientX;
+    pointerStartY = e.clientY;
+    originX = roamX;
+    originY = roamY;
+    try { roamerBtn.setPointerCapture(e.pointerId); } catch {}
+    update("surprised");
+  });
+  roamerBtn?.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - pointerStartX;
+    const dy = e.clientY - pointerStartY;
+    if (Math.hypot(dx, dy) > 6) dragMoved = true;
+    roamX = originX + dx;
+    roamY = originY + dy;
+    applyRoamerTransform();
+  });
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    try { roamerBtn.releasePointerCapture(e.pointerId); } catch {}
+    if (!dragMoved) {
+      const quip = ROAMER_QUIPS[moodCycleIdx % ROAMER_QUIPS.length];
+      showRoamBubble(quip);
+      onInteract?.(quip);
+    } else {
+      showRoamBubble("Comfy spot!");
+      update("wink");
+    }
+  }
+  roamerBtn?.addEventListener("pointerup", endDrag);
+  roamerBtn?.addEventListener("pointercancel", endDrag);
 
   if (!reduced) {
     window.addEventListener("scroll", () => {
       const dy = window.scrollY - lastScrollY;
       lastScrollY = window.scrollY;
       scrollBounceY = Math.max(-28, Math.min(28, dy * 0.45));
-      if (Math.abs(dy) > 25) update("surprised");
+      if (Math.abs(dy) > 25 && !dragging) update("surprised");
       applyRoamerTransform();
       clearTimeout(scrollResetTimer);
       scrollResetTimer = setTimeout(() => {
         scrollBounceY = 0;
-        update("idle");
+        if (!dragging) update("idle");
         applyRoamerTransform();
       }, 220);
     }, { passive: true });
 
-    setInterval(() => {
-      const maxX = Math.max(24, window.innerWidth - 84);
-      roamX += roamDir * 18;
-      if (roamX <= 18) {
-        roamX = 18;
-        roamDir = 1;
-      } else if (roamX >= maxX) {
-        roamX = maxX;
-        roamDir = -1;
+    function stepRoam() {
+      const onboardOpen = !el("onboardingOverlay")?.classList.contains("hidden");
+      if (!dragging && !onboardOpen && !document.hidden) {
+        roamX += vx;
+        roamY += vy;
+        const maxX = Math.max(16, window.innerWidth - 76);
+        const maxY = Math.max(16, window.innerHeight - 86);
+        if (roamX <= 12 || roamX >= maxX) vx *= -1;
+        if (roamY <= 12 || roamY >= maxY) vy *= -1;
+        applyRoamerTransform();
       }
-      applyRoamerTransform();
-    }, 900);
+      requestAnimationFrame(stepRoam);
+    }
+    requestAnimationFrame(stepRoam);
   }
 
   window.addEventListener("resize", applyRoamerTransform);

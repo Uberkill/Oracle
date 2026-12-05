@@ -1,4 +1,4 @@
-import { createMascotController } from "/js/mascot.js?v=4";
+import { createMascotController } from "/js/mascot.js?v=5";
 import { createOnboarding } from "/js/onboarding.js?v=8";
 import {
   PRESET_ART_MAP,
@@ -944,13 +944,6 @@ function triggerMascotJump() {
   mascot.jump(PINPUFF_TIPS[tipIndex]);
 }
 
-el("mascotStageSlot").addEventListener("click", triggerMascotJump);
-el("mascotStageSlot").addEventListener("keydown", (ev) => {
-  if (ev.key === "Enter" || ev.key === " ") {
-    ev.preventDefault();
-    triggerMascotJump();
-  }
-});
 el("mascotOnboardSlot")?.addEventListener("click", triggerMascotJump);
 el("mascotOnboardSlot")?.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" || ev.key === " ") {
