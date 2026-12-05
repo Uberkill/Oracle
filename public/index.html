@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" href="data:," />
   <title>Oracle — Idea-to-Factory Workbench</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -450,7 +450,7 @@
 
   <!-- FULL-SCREEN INTERACTIVE 4-SLIDE ONBOARDING -->
   <div id="onboardingOverlay" role="dialog" aria-modal="true" aria-labelledby="onboardTitle" class="fixed inset-0 z-50 hidden overflow-y-auto bg-[#fffbf2]">
-    <div class="mx-auto flex min-h-full max-w-3xl flex-col justify-between px-4 py-4 sm:px-6 sm:py-6">
+    <div class="mx-auto flex min-h-[100dvh] max-w-3xl flex-col justify-between px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6">
       <div class="flex items-center justify-between gap-3">
         <div id="onboardDots" class="flex items-center gap-2" aria-label="Onboarding progress">
           <span class="onboardDot h-2.5 w-7 rounded-full border-2 border-zinc-900 bg-[#7ce8b5] transition-all duration-300"></span>
@@ -464,28 +464,40 @@
       <div class="my-4 flex-1 flex items-center">
         <!-- SLIDE 1: SPLASH ("Oracle") -> WELCOME ("Welcome to Oracle") -->
         <div data-slide="0" class="onboardSlide pop-card w-full rounded-2xl p-6 sm:p-10 text-center">
-          <div id="mascotOnboardSlot" role="button" tabindex="0" aria-label="Tap Pinpuff to jump" class="oracle-float relative mx-auto mt-4 flex h-36 w-36 cursor-pointer items-center justify-center overflow-visible rounded-2xl border-2 border-zinc-900 bg-[#7ce8b5] shadow-[4px_4px_0_#18181b] sm:h-44 sm:w-44"></div>
-          <div id="splashWord" class="mt-5 text-base font-black uppercase tracking-[0.24em] text-zinc-800 transition-opacity duration-300">Oracle</div>
-          <div id="welcomeReveal" class="mt-2 transition-all duration-500 ease-out">
+          <div id="mascotOnboardSlot" role="button" tabindex="0" aria-label="Tap Pinpuff to jump" class="stagger-1 relative mx-auto mt-4 flex h-36 w-36 cursor-pointer items-center justify-center overflow-visible rounded-2xl border-2 border-zinc-900 bg-[#7ce8b5] shadow-[4px_4px_0_#18181b] sm:h-44 sm:w-44"></div>
+          <div id="splashWord" class="stagger-2 mt-5 text-sm font-black uppercase tracking-[0.24em] text-zinc-700">Oracle Studio</div>
+          <div id="welcomeReveal" class="stagger-3 mt-1.5">
             <h2 id="onboardTitle" class="text-3xl font-black tracking-tight text-zinc-900 sm:text-4xl" style="text-wrap: balance;">Welcome to Oracle</h2>
             <p class="mx-auto mt-2.5 max-w-md text-sm font-semibold text-zinc-700 sm:text-base">Snap any item or sketch, wrap custom graphics in 3D, and export a factory-ready quote in seconds.</p>
           </div>
         </div>
 
-        <!-- SLIDE 2: USE CASE 1 — OBJECT PHOTO + GRAPHIC TO MOCKUP -->
+        <!-- SLIDE 2: USE CASE 1 — INTERACTIVE FIRST-RUN SANDBOX -->
         <div data-slide="1" class="onboardSlide pop-card hidden w-full rounded-2xl p-5 sm:p-8">
-          <span class="rounded-full border-2 border-zinc-900 bg-[#7ce8b5] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Visual Studio</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="rounded-full border-2 border-zinc-900 bg-[#7ce8b5] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Visual Studio</span>
+            <div class="flex items-center gap-1.5" role="group" aria-label="Sandbox preview item">
+              <button type="button" data-sandbox="bottle" class="sandboxPickBtn rounded-lg border-2 border-zinc-900 bg-[#ffe373] px-2.5 py-1 text-[11px] font-extrabold text-zinc-900">Bottle</button>
+              <button type="button" data-sandbox="pin" class="sandboxPickBtn rounded-lg border-2 border-zinc-900 bg-white px-2.5 py-1 text-[11px] font-extrabold text-zinc-900">Cat Pin</button>
+              <button type="button" data-sandbox="tote" class="sandboxPickBtn rounded-lg border-2 border-zinc-900 bg-white px-2.5 py-1 text-[11px] font-extrabold text-zinc-900">Tote</button>
+            </div>
+          </div>
           <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">Snap Any Object + Graphic -> Custom Merch</h2>
-          <p class="mt-1 text-xs font-semibold text-zinc-700 sm:text-sm">Take a photo of a water bottle, mug, or sketch. Oracle identifies the object, wraps your graphic onto it, and builds the factory spec.</p>
+          <p class="mt-1 text-xs font-semibold text-zinc-700 sm:text-sm">Tap an item above to preview how Oracle pairs a base product with your graphic into a live spec and dieline.</p>
           <div class="mt-4 grid items-center gap-4 sm:grid-cols-3">
             <div class="rounded-lg border-2 border-zinc-900 bg-[#fff0ec] p-4 text-center">
               <svg class="mx-auto h-14 w-14" viewBox="0 0 64 64" fill="none"><rect x="24" y="8" width="16" height="8" rx="2" fill="#18181b"/><path d="M22 16 L42 16 L46 24 L46 54 Q46 56 44 56 L20 56 Q18 56 18 54 L18 24 Z" fill="#7ce8b5" stroke="#18181b" stroke-width="3"/><rect x="20" y="28" width="24" height="16" fill="#ffe373" stroke="#18181b" stroke-width="2"/></svg>
-              <div class="mt-2 text-xs font-extrabold text-zinc-900">1. Snap Object (e.g. Bottle)</div>
+              <div class="mt-2 text-xs font-extrabold text-zinc-900">1. Snap Base Item</div>
             </div>
-            <div class="text-center text-xs font-black uppercase tracking-wider text-zinc-900">+ Graphic -></div>
+            <div class="rounded-lg border-2 border-zinc-900 bg-[#fffbf2] p-4 text-center">
+              <svg class="mx-auto h-14 w-14" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="34" r="18" fill="#ffe373" stroke="#18181b" stroke-width="3"/><circle cx="26" cy="31" r="2.5" fill="#18181b"/><circle cx="38" cy="31" r="2.5" fill="#18181b"/><path d="M26 39 Q32 44 38 39" stroke="#18181b" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+              <div class="mt-2 text-xs font-extrabold text-zinc-900">2. Add Artwork</div>
+            </div>
             <div class="oracle-morph rounded-lg border-2 border-zinc-900 bg-[#eef2ff] p-4 text-center">
-              <svg class="mx-auto h-14 w-14" viewBox="0 0 64 64" fill="none"><polygon points="32,8 54,20 32,32 10,20" fill="#ffe373" stroke="#18181b" stroke-width="3"/><polygon points="10,20 32,32 32,56 10,44" fill="#7ce8b5" stroke="#18181b" stroke-width="3"/><polygon points="54,20 32,32 32,56 54,44" fill="#9bb7ff" stroke="#18181b" stroke-width="3"/></svg>
-              <div class="mt-2 text-xs font-extrabold text-zinc-900">2. Mockup + Spec + Dieline</div>
+              <div id="onboardSandboxSvg" class="mx-auto flex h-14 w-14 items-center justify-center">
+                <svg class="h-14 w-14" viewBox="0 0 64 64" fill="none"><rect x="25" y="6" width="14" height="7" rx="2" fill="#18181b"/><path d="M23 13 L41 13 L45 21 L45 55 Q45 57 43 57 L21 57 Q19 57 19 55 L19 21 Z" fill="#1E4D3B" stroke="#18181b" stroke-width="3"/><circle cx="32" cy="36" r="9" fill="#ffe373" stroke="#18181b" stroke-width="2.5"/></svg>
+              </div>
+              <div id="onboardSandboxMeta" class="mt-2 text-xs font-extrabold text-zinc-900">3. 500ml Bottle · 78x215mm</div>
             </div>
           </div>
         </div>
@@ -589,6 +601,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/app.js?v=13"></script>
+  <script type="module" src="/js/app.js?v=14"></script>
 </body>
 </html>

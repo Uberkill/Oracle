@@ -86,6 +86,33 @@ p {
   to { transform: rotate(360deg); }
 }
 
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(28px) scale(0.985); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-28px) scale(0.985); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes staggerUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-enter-right {
+  animation: slideInRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.slide-enter-left {
+  animation: slideInLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 { animation: staggerUp 0.42s 0.04s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stagger-2 { animation: staggerUp 0.42s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stagger-3 { animation: staggerUp 0.42s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
 .pop-spin {
   animation: popSpin 0.8s linear infinite;
 }
@@ -93,7 +120,13 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .oracle-float,
   .oracle-morph,
-  .pop-spin {
+  .pop-spin,
+  .slide-enter-right,
+  .slide-enter-left,
+  .stagger-1,
+  .stagger-2,
+  .stagger-3 {
     animation: none !important;
+    transition: none !important;
   }
 }

@@ -140,25 +140,15 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
       clearTimeout(splashTimer);
       splashTimer = null;
     }
-    const splashWord = el("splashWord");
-    const welcome = el("welcomeReveal");
-    if (!splashWord || !welcome) return;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    if (reduced) {
-      splashWord.classList.add("hidden");
-      welcome.classList.remove("opacity-0", "translate-y-3");
-      return;
+    const mascotSlot = el("mascotOnboardSlot");
+    if (mascotSlot) {
+      mascotSlot.classList.remove("stagger-1");
+      void mascotSlot.offsetWidth;
+      mascotSlot.classList.add("stagger-1");
     }
-    splashWord.classList.remove("hidden", "opacity-0");
-    welcome.classList.add("opacity-0", "translate-y-3");
-    splashTimer = setTimeout(() => {
-      splashWord.classList.add("opacity-0");
-      welcome.classList.remove("opacity-0", "translate-y-3");
-      setTimeout(() => splashWord.classList.add("hidden"), 280);
-    }, 900);
   }
 
-  function renderSlide() {
+  function renderSlide(dir = 1) {
     const dots = document.querySelectorAll(".onboardDot");
     dots.forEach((dot, idx) => {
       const active = idx === slideIndex;
@@ -169,8 +159,17 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
       dot.classList.toggle("border", !active);
       dot.classList.toggle("border-zinc-900/40", !active);
     });
+    const enterClass = dir >= 0 ? "slide-enter-right" : "slide-enter-left";
     for (const slide of document.querySelectorAll(".onboardSlide")) {
-      slide.classList.toggle("hidden", Number(slide.dataset.slide) !== slideIndex);
+      const active = Number(slide.dataset.slide) === slideIndex;
+      slide.classList.toggle("hidden", !active);
+      slide.classList.remove("slide-enter-right", "slide-enter-left");
+      slide.inert = !active;
+      slide.setAttribute("aria-hidden", active ? "false" : "true");
+      if (active) {
+        void slide.offsetWidth;
+        slide.classList.add(enterClass);
+      }
     }
     el("onboardBackBtn").disabled = slideIndex === 0;
     el("onboardNextBtn").classList.toggle("hidden", slideIndex === 3);
@@ -227,6 +226,35 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     }
   }
 
+  const SANDBOX_ITEMS = {
+    bottle: {
+      meta: "3. 500ml Bottle · 78x215mm",
+      svg: '<svg class="h-14 w-14" viewBox="0 0 64 64" fill="none"><rect x="25" y="6" width="14" height="7" rx="2" fill="#18181b"/><path d="M23 13 L41 13 L45 21 L45 55 Q45 57 43 57 L21 57 Q19 57 19 55 L19 21 Z" fill="#1E4D3B" stroke="#18181b" stroke-width="3"/><circle cx="32" cy="36" r="9" fill="#ffe373" stroke="#18181b" stroke-width="2.5"/></svg>',
+    },
+    pin: {
+      meta: "3. Enamel Pin · 42x45mm",
+      svg: '<svg class="h-14 w-14" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="22" fill="#d4af37" stroke="#18181b" stroke-width="3"/><circle cx="32" cy="32" r="16" fill="#ff9f89" stroke="#18181b" stroke-width="2"/><circle cx="27" cy="30" r="2" fill="#18181b"/><circle cx="37" cy="30" r="2" fill="#18181b"/></svg>',
+    },
+    tote: {
+      meta: "3. Canvas Tote · 340x380mm",
+      svg: '<svg class="h-14 w-14" viewBox="0 0 64 64" fill="none"><path d="M22 20 A10 10 0 0 1 42 20" stroke="#18181b" stroke-width="3" fill="none"/><rect x="14" y="20" width="36" height="36" rx="4" fill="#e7e5e4" stroke="#18181b" stroke-width="3"/><rect x="23" y="29" width="18" height="18" rx="3" fill="#7ce8b5" stroke="#18181b" stroke-width="2"/></svg>',
+    },
+  };
+  for (const btn of document.querySelectorAll(".sandboxPickBtn")) {
+    btn.addEventListener("click", () => {
+      playSfx("tap");
+      const pick = SANDBOX_ITEMS[btn.dataset.sandbox];
+      if (!pick) return;
+      for (const b of document.querySelectorAll(".sandboxPickBtn")) {
+        const active = b === btn;
+        b.classList.toggle("bg-[#ffe373]", active);
+        b.classList.toggle("bg-white", !active);
+      }
+      if (el("onboardSandboxSvg")) el("onboardSandboxSvg").innerHTML = pick.svg;
+      if (el("onboardSandboxMeta")) el("onboardSandboxMeta").textContent = pick.meta;
+    });
+  }
+
   el("playLyricsBtn").addEventListener("click", playLyrics);
   for (const btn of document.querySelectorAll(".goalDecisionBtn")) {
     btn.addEventListener("click", () => {
@@ -246,14 +274,14 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     if (slideIndex > 0) {
       slideIndex -= 1;
       playSfx("tap");
-      renderSlide();
+      renderSlide(-1);
     }
   });
   el("onboardNextBtn").addEventListener("click", () => {
     if (slideIndex < 3) {
       slideIndex += 1;
       playSfx("next");
-      renderSlide();
+      renderSlide(1);
     }
   });
   el("closeSetupBtn").addEventListener("click", () => {

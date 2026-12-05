@@ -1,5 +1,5 @@
 import { createMascotController } from "/js/mascot.js?v=3";
-import { createOnboarding } from "/js/onboarding.js?v=7";
+import { createOnboarding } from "/js/onboarding.js?v=8";
 import {
   PRESET_ART_MAP,
   FINISH_LABELS,
@@ -271,13 +271,26 @@ async function setStage(nextStage) {
   }
 
   state.stage = nextStage;
-  for (const name of ["idea", "design", "factory"]) {
-    el(`stage-${name}`).classList.toggle("hidden", name !== nextStage);
-  }
-  for (const tab of document.querySelectorAll(".stageTab")) {
-    const active = tab.dataset.stage === nextStage;
-    tab.classList.toggle("step-pill-active", active);
-    tab.classList.toggle("bg-white", !active);
+  const applyStageDom = () => {
+    for (const name of ["idea", "design", "factory"]) {
+      el(`stage-${name}`).classList.toggle("hidden", name !== nextStage);
+    }
+    for (const tab of document.querySelectorAll(".stageTab")) {
+      const active = tab.dataset.stage === nextStage;
+      tab.classList.toggle("step-pill-active", active);
+      tab.classList.toggle("bg-white", !active);
+    }
+  };
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  if (!reducedMotion && !document.hidden && typeof document.startViewTransition === "function") {
+    try {
+      const vt = document.startViewTransition(applyStageDom);
+      vt.finished.catch(() => {});
+    } catch {
+      applyStageDom();
+    }
+  } else {
+    applyStageDom();
   }
   if (nextStage === "design") {
     requestAnimationFrame(() => {
