@@ -327,6 +327,25 @@ async function runAnalyze(preset = null, targetStage = "design") {
   }
 }
 
+function applyArtworkImage(img, label) {
+  state.imageWidthPx = img.width;
+  const maxDim = 1024;
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const dataUrl = c.toDataURL("image/jpeg", 0.85);
+  state.imageBase64 = dataUrl.split(",")[1];
+  state.imageMimeType = "image/jpeg";
+  state.artImg = img;
+  el("artPreview").src = dataUrl;
+  el("previewBox").classList.remove("hidden");
+  el("clearArtBtn").classList.remove("hidden");
+  el("artMetaLine").textContent = `${label} (${img.width}x${img.height}px -> ${c.width}x${c.height}px)`;
+  drawPackagingCanvas();
+}
+
 el("fileInput").addEventListener("change", (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -334,21 +353,7 @@ el("fileInput").addEventListener("change", (e) => {
   const img = new Image();
   img.onload = () => {
     URL.revokeObjectURL(objectUrl);
-    state.imageWidthPx = img.width;
-    const maxDim = 1024;
-    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(img.width * scale);
-    c.height = Math.round(img.height * scale);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    const dataUrl = c.toDataURL("image/jpeg", 0.85);
-    state.imageBase64 = dataUrl.split(",")[1];
-    state.imageMimeType = "image/jpeg";
-    state.artImg = img;
-    el("artPreview").src = dataUrl;
-    el("previewBox").classList.remove("hidden");
-    el("clearArtBtn").classList.remove("hidden");
-    drawPackagingCanvas();
+    applyArtworkImage(img, file.name);
   };
   img.onerror = () => {
     URL.revokeObjectURL(objectUrl);
@@ -357,12 +362,46 @@ el("fileInput").addEventListener("change", (e) => {
   img.src = objectUrl;
 });
 
+el("sampleArtBtn").addEventListener("click", () => {
+  const c = document.createElement("canvas");
+  c.width = 480;
+  c.height = 480;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffe373";
+  ctx.fillRect(0, 0, 480, 480);
+  ctx.strokeStyle = "#18181b";
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.arc(240, 240, 175, 0, Math.PI * 2);
+  ctx.fillStyle = "#7ce8b5";
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#ff9f89";
+  ctx.beginPath();
+  ctx.moveTo(240, 125);
+  ctx.lineTo(335, 240);
+  ctx.lineTo(240, 355);
+  ctx.lineTo(145, 240);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#18181b";
+  ctx.font = "900 34px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("ORACLE", 240, 450);
+
+  const img = new Image();
+  img.onload = () => applyArtworkImage(img, "sample-badge.png");
+  img.src = c.toDataURL("image/png");
+});
+
 el("clearArtBtn").addEventListener("click", () => {
   state.imageBase64 = null;
   state.imageMimeType = null;
   state.imageWidthPx = null;
   state.artImg = null;
   el("fileInput").value = "";
+  el("artMetaLine").textContent = "";
   el("previewBox").classList.add("hidden");
   el("clearArtBtn").classList.add("hidden");
   drawPackagingCanvas();
