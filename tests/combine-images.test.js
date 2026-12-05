@@ -2,21 +2,48 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 
 const baseUrl = process.env.ORACLE_URL || "http://localhost:8080";
-const greenSquarePng =
+const bottlePhotoStubPng =
   "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFElEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC";
-const coralSquarePng =
+const graphicBadgePng =
   "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8/5+hnoEIwDiqkL4KAcT9GO2HLzsvAAAAAElFTkSuQmCC";
 
+// 1. Health & invalid payload edge case
+const health = await fetch(`${baseUrl}/api/health`).then((r) => r.json());
+assert.equal(health.ok, true, "Expected /api/health ok");
+
+const badCostStatus = await fetch(`${baseUrl}/api/cost`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ category: "nonexistent" }),
+}).then((r) => r.status);
+assert.equal(badCostStatus, 400, "Expected 400 on invalid category");
+
+// 2. Onboarding Decision recommender edge cases
+const recBottle = await fetch(`${baseUrl}/api/onboard-recommend?demo=1`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ goal: "500 boxed event bottles" }),
+}).then((r) => r.json());
+assert.equal(recBottle.recommendedPreset, "boxed_merch", "Expected boxed_merch for bottles");
+
+const recPro = await fetch(`${baseUrl}/api/onboard-recommend?demo=1`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ goal: "custom spec art print run" }),
+}).then((r) => r.json());
+assert.equal(recPro.recommendedMode, "pro", "Expected pro mode for custom spec");
+
+// 3. Water bottle + graphic 2-image combine & object reasoning
 const res = await fetch(`${baseUrl}/api/analyze`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
     images: [
-      { base64: greenSquarePng, mimeType: "image/png" },
-      { base64: coralSquarePng, mimeType: "image/png" },
+      { base64: bottlePhotoStubPng, mimeType: "image/png" },
+      { base64: graphicBadgePng, mimeType: "image/png" },
     ],
     imageWidthPx: 800,
-    constraints: "300 matte sage green enamel pins with coral star badge, Malaysia, under 3.50",
+    constraints: "This is a reusable stainless steel water bottle, add custom coral mountain graphics wrapped around it, 300 units, Malaysia",
     generateImage: true,
   }),
 });
@@ -25,23 +52,21 @@ assert.equal(res.status, 200, "Expected HTTP 200 from /api/analyze");
 const data = await res.json();
 
 assert.equal(data.mode, "live", `Expected live mode, got ${data.mode} (${data.notice || ""})`);
-assert.ok(data.spec?.productName, "Expected spec.productName");
-assert.ok(data.spec?.materials?.length > 0, "Expected spec.materials");
+assert.ok(data.spec?.detectedObject, "Expected spec.detectedObject");
+assert.ok(data.spec?.printZone, "Expected spec.printZone");
+assert.equal(data.spec?.category, "boxed_merch", `Expected boxed_merch for water bottle, got ${data.spec?.category}`);
 assert.equal(data.cost?.moqComparison?.length, 4, "Expected 4 MOQ tiers");
-assert.ok(data.rfq?.length > 20, "Expected non-empty RFQ");
-assert.ok(data.generatedImageBase64 && data.generatedImageBase64.length > 200, "Expected combined generated image");
+assert.ok(data.generatedImageBase64 && data.generatedImageBase64.length > 200, "Expected generated mockup");
 
-const ext = data.generatedImageMimeType?.includes("svg") ? "svg" : "jpg";
-const outPath = process.env.OUT_IMAGE_PATH || `combined-output.${ext}`;
+const outPath = process.env.OUT_IMAGE_PATH || "combined-bottle-output";
 writeFileSync(outPath, Buffer.from(data.generatedImageBase64, "base64"));
 
 console.log({
   mode: data.mode,
-  productName: data.spec.productName,
+  detectedObject: data.spec.detectedObject,
+  printZone: data.spec.printZone,
   category: data.spec.category,
   unitLandedSgd: data.cost.selected.landedUnitSgd,
   generatedSource: data.generatedImageSource,
   generatedMime: data.generatedImageMimeType,
-  generatedBytes: Buffer.from(data.generatedImageBase64, "base64").length,
-  savedTo: outPath,
 });

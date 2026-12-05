@@ -211,6 +211,13 @@ function renderResult(data) {
 
   el("modeBadge").textContent = state.mode === "live" ? "Live Gemini" : "Demo Fixture";
   el("activeProductPill").textContent = data.spec.productName;
+  const detectedEl = el("detectedObjectBadge");
+  if (detectedEl) {
+    const obj = data.spec.detectedObject || data.spec.productName;
+    const zone = data.spec.printZone || "Front wrap";
+    detectedEl.textContent = `Detected: ${obj} · Print Zone: ${zone}`;
+    detectedEl.classList.remove("hidden");
+  }
   el("summaryText").textContent = data.spec.plainEnglishSummary;
   el("qtySelect").value = String(data.spec.quantity);
   el("regionSelect").value = data.spec.region;

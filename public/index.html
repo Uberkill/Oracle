@@ -190,7 +190,8 @@
             <button type="button" data-stage="idea" class="stageJump text-xs font-bold text-zinc-700 underline">Edit Idea</button>
           </div>
           <h2 class="mt-2 text-lg font-extrabold text-zinc-900">Design &amp; Packaging Controls</h2>
-          <p id="summaryText" class="mt-1 text-xs font-medium text-zinc-700">Loading specification...</p>
+          <p id="detectedObjectBadge" class="mt-1.5 hidden rounded-lg border border-zinc-900 bg-[#e8f8f0] px-2.5 py-1 text-[11px] font-extrabold text-zinc-900"></p>
+          <p id="summaryText" class="mt-1.5 text-xs font-medium text-zinc-700">Loading specification...</p>
           <p id="techDimsBadge" class="mt-2 hidden rounded-lg border border-zinc-900 bg-[#eef2ff] px-2.5 py-1 text-[11px] font-extrabold text-zinc-900"></p>
 
           <div class="mt-4 grid grid-cols-2 gap-3">
@@ -342,49 +343,49 @@
           </div>
         </div>
 
-        <!-- SLIDE 2: USE CASE 1 — SKETCH TO 3D PACKAGING -->
+        <!-- SLIDE 2: USE CASE 1 — OBJECT PHOTO + GRAPHIC TO MOCKUP -->
         <div data-slide="1" class="onboardSlide pop-card hidden w-full rounded-3xl p-5 sm:p-8">
-          <span class="rounded-full border-2 border-zinc-900 bg-[#7ce8b5] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Use Case 1 · Visual Studio</span>
-          <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">Snap Art -> Live 3D Box &amp; SVG Dieline</h2>
-          <p class="mt-1 text-xs font-semibold text-zinc-700 sm:text-sm">Drop a phone photo or iPad sketch. Oracle wraps your artwork onto a 3D box and generates a cut-ready SVG dieline.</p>
+          <span class="rounded-full border-2 border-zinc-900 bg-[#7ce8b5] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Step 2 of 4 · Visual Reasoning</span>
+          <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">Snap Any Object + Graphic -> Custom Merch</h2>
+          <p class="mt-1 text-xs font-semibold text-zinc-700 sm:text-sm">Take a photo of a water bottle, mug, or sketch. Oracle identifies the object, wraps your graphic onto it, and builds the factory spec.</p>
           <div class="mt-4 grid items-center gap-4 sm:grid-cols-3">
-            <div class="rounded-2xl border-2 border-zinc-900 bg-[#fff0ec] p-4 text-center">
-              <svg class="mx-auto h-14 w-14" viewBox="0 0 64 64" fill="none"><rect x="10" y="10" width="44" height="44" rx="8" fill="#ffffff" stroke="#18181b" stroke-width="3"/><path d="M20 42 L28 24 L38 36 L44 28" stroke="#18181b" stroke-width="3" stroke-linecap="round"/></svg>
-              <div class="mt-2 text-xs font-extrabold text-zinc-900">1. Rough Sketch</div>
+            <div class="rounded-lg border-2 border-zinc-900 bg-[#fff0ec] p-4 text-center">
+              <svg class="mx-auto h-14 w-14" viewBox="0 0 64 64" fill="none"><rect x="24" y="8" width="16" height="8" rx="2" fill="#18181b"/><path d="M22 16 L42 16 L46 24 L46 54 Q46 56 44 56 L20 56 Q18 56 18 54 L18 24 Z" fill="#7ce8b5" stroke="#18181b" stroke-width="3"/><rect x="20" y="28" width="24" height="16" fill="#ffe373" stroke="#18181b" stroke-width="2"/></svg>
+              <div class="mt-2 text-xs font-extrabold text-zinc-900">1. Snap Object (e.g. Bottle)</div>
             </div>
-            <div class="text-center text-xs font-black uppercase tracking-wider text-zinc-900">Transforms Into</div>
-            <div class="oracle-morph rounded-2xl border-2 border-zinc-900 bg-[#eef2ff] p-4 text-center">
+            <div class="text-center text-xs font-black uppercase tracking-wider text-zinc-900">+ Graphic -></div>
+            <div class="oracle-morph rounded-lg border-2 border-zinc-900 bg-[#eef2ff] p-4 text-center">
               <svg class="mx-auto h-14 w-14" viewBox="0 0 64 64" fill="none"><polygon points="32,8 54,20 32,32 10,20" fill="#ffe373" stroke="#18181b" stroke-width="3"/><polygon points="10,20 32,32 32,56 10,44" fill="#7ce8b5" stroke="#18181b" stroke-width="3"/><polygon points="54,20 32,32 32,56 54,44" fill="#9bb7ff" stroke="#18181b" stroke-width="3"/></svg>
-              <div class="mt-2 text-xs font-extrabold text-zinc-900">2. 3D Box + Dieline</div>
+              <div class="mt-2 text-xs font-extrabold text-zinc-900">2. Mockup + Spec + Dieline</div>
             </div>
           </div>
         </div>
 
-        <!-- SLIDE 3: USE CASE 2 — AUDIO LYRICS + DECISION API -->
+        <!-- SLIDE 3: USE CASE 2 — VOICE WALKTHROUGH + SETUP RECOMMENDER -->
         <div data-slide="2" class="onboardSlide pop-card hidden w-full rounded-3xl p-5 sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="rounded-full border-2 border-zinc-900 bg-[#ff9f89] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Use Case 2 · Audio Lyrics &amp; Decision</span>
-            <button id="playLyricsBtn" type="button" class="pop-btn rounded-full bg-[#ffe373] px-3 py-1 text-xs font-extrabold text-zinc-900">Play Audio Lyrics</button>
+            <span class="rounded-full border-2 border-zinc-900 bg-[#ff9f89] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-zinc-900">Step 3 of 4 · Quick Recommender</span>
+            <button id="playLyricsBtn" type="button" class="pop-btn rounded-full bg-[#ffe373] px-3 py-1 text-xs font-extrabold text-zinc-900">Play Voice Walkthrough</button>
           </div>
-          <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">Pick Your Goal &amp; Hear the Workflow</h2>
-          <div id="lyricsBox" class="mt-3 flex flex-wrap gap-1.5 rounded-2xl border-2 border-zinc-900 bg-[#fffbf2] p-3 text-xs font-bold text-zinc-900 sm:text-sm"></div>
-          <p class="mt-4 text-xs font-extrabold uppercase tracking-wide text-zinc-700">Tap a goal for an instant setup recommendation:</p>
+          <h2 class="mt-2 text-xl font-black text-zinc-900 sm:text-2xl">What Are You Making Today?</h2>
+          <div id="lyricsBox" class="mt-3 flex flex-wrap gap-1.5 rounded-lg border-2 border-zinc-900 bg-[#fffbf2] p-3 text-xs font-bold text-zinc-900 sm:text-sm"></div>
+          <p class="mt-4 text-xs font-extrabold uppercase tracking-wide text-zinc-700">Tap a project type so Pinpuff sets up your workspace:</p>
           <div class="mt-2 grid gap-2 sm:grid-cols-3">
-            <button type="button" data-goal="300 indie enamel pins" class="goalDecisionBtn pop-btn inline-flex items-center gap-2 rounded-lg bg-[#e8f8f0] p-2.5 text-left text-xs font-extrabold text-zinc-900">
-              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-              Indie Pin Drop
-            </button>
             <button type="button" data-goal="500 boxed event bottles" class="goalDecisionBtn pop-btn inline-flex items-center gap-2 rounded-lg bg-[#fff0ec] p-2.5 text-left text-xs font-extrabold text-zinc-900">
               <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-              Pop-Up Event Merch
+              Bottle / Boxed Merch
+            </button>
+            <button type="button" data-goal="300 indie enamel pins" class="goalDecisionBtn pop-btn inline-flex items-center gap-2 rounded-lg bg-[#e8f8f0] p-2.5 text-left text-xs font-extrabold text-zinc-900">
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+              Indie Pins / Keychains
             </button>
             <button type="button" data-goal="custom spec art print run" class="goalDecisionBtn pop-btn inline-flex items-center gap-2 rounded-lg bg-[#eef2ff] p-2.5 text-left text-xs font-extrabold text-zinc-900">
               <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
-              Custom Spec Print
+              Pro Spec Print Run
             </button>
           </div>
-          <div id="decisionResultBox" class="mt-3 rounded-xl border-2 border-zinc-900 bg-[#ffe373]/60 p-3 text-xs font-bold text-zinc-900">
-            Select a goal above to test the Decision recommender.
+          <div id="decisionResultBox" class="mt-3 rounded-lg border-2 border-zinc-900 bg-[#ffe373]/60 p-3 text-xs font-bold text-zinc-900">
+            Tap any option above or click Next to pick your builder mode manually.
           </div>
         </div>
 
