@@ -1,4 +1,6 @@
 import { playSfx } from "/js/sfx.js?v=1";
+import { drawSampleCanvas } from "/js/sample-art.js?v=1";
+import { createStudio3D } from "/js/studio-3d.js?v=1";
 
 const LYRIC_WORDS = [
   "Speak", "your", "idea", "in", "plain", "English,",
@@ -17,6 +19,44 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
   let ttsAbort = null;
   let ttsAudio = null;
   let ttsObjectUrl = null;
+  let previewSeq = 0;
+  let previewShape = "bottle";
+  let previewArt = "mountain";
+  let previewColor = "#1E4D3B";
+  let previewScale = 75;
+  const onboard3d = el("onboardThreeMount") && el("onboardTexCanvas")
+    ? createStudio3D({
+        mount: el("onboardThreeMount"),
+        canvas: el("onboardTexCanvas"),
+        getSpec: () => ({ boxColorHex: previewColor, finish: "matte", dimensionsMm: { w: 78, h: 215, d: 78 } }),
+        getFinish: () => "matte",
+        getShapeOverride: () => previewShape,
+        isActive: () => slideIndex === 2 && !el("onboardingOverlay").classList.contains("hidden"),
+      })
+    : null;
+
+  function renderOnboardTexture() {
+    const texCanvas = el("onboardTexCanvas");
+    if (!texCanvas) return;
+    const ctx = texCanvas.getContext("2d");
+    const seq = ++previewSeq;
+    ctx.fillStyle = previewColor;
+    ctx.fillRect(0, 0, texCanvas.width, texCanvas.height);
+    const img = new Image();
+    img.onload = () => {
+      if (seq !== previewSeq) return;
+      ctx.fillStyle = previewColor;
+      ctx.fillRect(0, 0, texCanvas.width, texCanvas.height);
+      const targetBox = Math.round(220 * (previewScale / 100));
+      const maxW = previewShape === "bottle" ? Math.min(targetBox, texCanvas.width * 0.46) : targetBox;
+      const scale = Math.min(maxW / img.width, targetBox / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      ctx.drawImage(img, (texCanvas.width - w) / 2, (texCanvas.height - h) / 2, w, h);
+      onboard3d?.refreshTexture();
+    };
+    img.src = drawSampleCanvas(previewArt);
+  }
 
   function stopLyrics() {
     if (lyricsTimer) {
@@ -174,7 +214,14 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     el("onboardBackBtn").disabled = slideIndex === 0;
     el("onboardNextBtn").classList.toggle("hidden", slideIndex === 3);
     el("saveSetupBtn").classList.toggle("hidden", slideIndex !== 3);
-    if (slideIndex !== 2) stopLyrics();
+    if (slideIndex === 2) {
+      requestAnimationFrame(() => {
+        onboard3d?.ensure();
+        renderOnboardTexture();
+      });
+    } else {
+      stopLyrics();
+    }
   }
 
   function open() {
@@ -255,6 +302,15 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     });
   }
 
+  el("onboardScaleRange")?.addEventListener("input", () => {
+    previewScale = Number(el("onboardScaleRange").value) || 75;
+    if (el("onboardScaleVal")) el("onboardScaleVal").textContent = `${previewScale}%`;
+    state.artSizePct = previewScale;
+    if (el("artSizeRange")) el("artSizeRange").value = String(previewScale);
+    if (el("artSizeVal")) el("artSizeVal").textContent = `${previewScale}%`;
+    renderOnboardTexture();
+  });
+
   el("playLyricsBtn").addEventListener("click", playLyrics);
   for (const btn of document.querySelectorAll(".goalDecisionBtn")) {
     btn.addEventListener("click", () => {
@@ -265,6 +321,25 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
         other.classList.toggle("ring-2", selected);
         other.classList.toggle("ring-zinc-900", selected);
         other.classList.toggle("bg-white", !selected);
+      }
+      previewShape = btn.dataset.shape || "bottle";
+      previewArt = btn.dataset.art || "pinpuff";
+      previewColor = btn.dataset.color || "#1E4D3B";
+      if (el("onboardModelLabel")) {
+        el("onboardModelLabel").textContent = btn.dataset.flexible
+          ? "Flexible Starter · Change Anytime"
+          : `${btn.textContent.trim()} · Drag to rotate`;
+      }
+      onboard3d?.rebuild();
+      renderOnboardTexture();
+
+      if (btn.dataset.flexible) {
+        selectedGoal = "flexible";
+        recommendedPreset = null;
+        if (el("shapeSelect")) el("shapeSelect").value = "auto";
+        el("decisionResultBox").textContent =
+          "Flexible mode: you can pick or change any item shape anytime in Stage 1 or Stage 2.";
+        return;
       }
       requestDecision(btn.dataset.goal);
       selectedGoal = btn.dataset.goal;
@@ -300,6 +375,13 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
     localStorage.setItem(storageKeys.onboarded, "1");
     syncCreatorUi();
     close();
+    if (selectedGoal === "flexible") {
+      recommendedPreset = null;
+      selectedGoal = null;
+      if (el("shapeSelect")) el("shapeSelect").value = "auto";
+      setStage("idea");
+      return;
+    }
     if (recommendedPreset || selectedGoal) {
       const presetToRun = recommendedPreset || "boxed_merch";
       const goalToRun = selectedGoal || "";

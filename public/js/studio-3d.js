@@ -264,7 +264,8 @@ export function createStudio3D({ mount, canvas, getSpec, getFinish, getShapeOver
 
     function animate() {
       requestAnimationFrame(animate);
-      if (autoRotate && activePointers.size === 0 && isActive() && ctx?.itemGroup) {
+      if (!isActive()) return;
+      if (autoRotate && activePointers.size === 0 && ctx?.itemGroup) {
         ctx.itemGroup.rotation.y += 0.004;
       }
       renderFrame();
