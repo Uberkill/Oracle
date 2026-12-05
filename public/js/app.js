@@ -29,6 +29,7 @@ const state = {
   audioBase64: null,
   audioMimeType: null,
   artImg: null,
+  baseShape: "auto",
   artSizePct: 75,
   artOffsetX: 0,
   artOffsetY: 0,
@@ -275,7 +276,7 @@ function renderResult(data) {
 async function setStage(nextStage) {
   if (!["idea", "design", "factory"].includes(nextStage)) return;
   if (nextStage !== "idea" && !state.spec && !state.inFlight) {
-    await runAnalyze("keychain_pin", nextStage);
+    await runAnalyze(inferFallbackPreset(), nextStage);
     return;
   }
 
@@ -366,11 +367,23 @@ async function recalcCost() {
   }
 }
 
+function inferFallbackPreset() {
+  const text = (el("constraintsInput")?.value || "").toLowerCase();
+  if (state.baseShape === "bottle" || /bottle|flask|tumbler|thermos|mug/.test(text)) return "boxed_merch";
+  if (state.baseShape === "tote" || /tote|bag|canvas/.test(text)) return "tote_bag";
+  if (state.baseShape === "pin" || /pin|keychain|charm|badge/.test(text)) return "keychain_pin";
+  if (state.baseShape === "print") return /sticker/.test(text) ? "sticker_pack" : "print_book";
+  if (/sticker/.test(text)) return "sticker_pack";
+  if (/print|poster|card/.test(text)) return "print_book";
+  return "keychain_pin";
+}
+
 async function runAnalyze(preset = null, targetStage = "design") {
   if (state.inFlight) return;
   state.baseDimensionsMm = null;
   if (preset && PRESET_ART_MAP[preset]) {
     const artCfg = PRESET_ART_MAP[preset];
+    state.baseShape = artCfg.shape || "auto";
     state.artOffsetX = 0;
     state.artOffsetY = 0;
     if (!artCfg.art) state.artImg = null;
@@ -380,6 +393,8 @@ async function runAnalyze(preset = null, targetStage = "design") {
       el("shapeSelect").value = artCfg.shape;
       rebuildThreeItem();
     }
+  } else if (el("shapeSelect")) {
+    el("shapeSelect").value = state.baseShape || "auto";
   }
   state.inFlight = true;
   playSfx("tap");
@@ -418,6 +433,7 @@ async function runAnalyze(preset = null, targetStage = "design") {
       headers,
       body: JSON.stringify({
         preset,
+        fallbackPreset: inferFallbackPreset(),
         demo: isDemo,
         images: activeImages,
         imageBase64: activeImages[0]?.base64 || null,
@@ -440,12 +456,14 @@ async function runAnalyze(preset = null, targetStage = "design") {
       const genUrl = `data:${data.generatedImageMimeType || "image/jpeg"};base64,${data.generatedImageBase64}`;
       el("generatedMockupImg").src = genUrl;
       el("generatedMockupBox").classList.remove("hidden");
-      const genImg = new Image();
-      genImg.onload = () => {
-        state.artImg = genImg;
-        drawPackagingCanvas();
-      };
-      genImg.src = genUrl;
+      if (!state.images[1]) {
+        const genImg = new Image();
+        genImg.onload = () => {
+          state.artImg = genImg;
+          drawPackagingCanvas();
+        };
+        genImg.src = genUrl;
+      }
     } else {
       el("generatedMockupBox").classList.add("hidden");
     }
@@ -538,8 +556,28 @@ function buildSampleGraphic(kind, slotIdx) {
   img.src = drawSampleCanvas(kind);
 }
 
+const BASE_SHAPE_MAP = {
+  bottle: "bottle",
+  pin_blank: "pin",
+  tote: "tote",
+  card: "print",
+};
+
 for (const btn of document.querySelectorAll(".sampleBaseBtn")) {
-  btn.addEventListener("click", () => buildSampleGraphic(btn.dataset.sampleBase, 0));
+  btn.addEventListener("click", () => {
+    const kind = btn.dataset.sampleBase;
+    state.baseShape = BASE_SHAPE_MAP[kind] || "auto";
+    if (el("shapeSelect")) {
+      el("shapeSelect").value = state.baseShape;
+      rebuildThreeItem();
+    }
+    for (const b of document.querySelectorAll(".sampleBaseBtn")) {
+      const active = b === btn;
+      b.classList.toggle("bg-[#ffe373]", active);
+      b.classList.toggle("bg-white", !active);
+    }
+    buildSampleGraphic(kind, 0);
+  });
 }
 for (const btn of document.querySelectorAll(".sampleOverlayBtn")) {
   btn.addEventListener("click", () => buildSampleGraphic(btn.dataset.sampleArt, 1));
@@ -549,6 +587,11 @@ el("clearArtBtn").addEventListener("click", () => {
   state.images = [null, null];
   state.imageWidthPx = null;
   state.artImg = null;
+  state.baseShape = "auto";
+  for (const b of document.querySelectorAll(".sampleBaseBtn")) {
+    b.classList.remove("bg-[#ffe373]");
+    b.classList.add("bg-white");
+  }
   state.artOffsetX = 0;
   state.artOffsetY = 0;
   el("cameraInput").value = "";

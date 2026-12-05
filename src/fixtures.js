@@ -107,7 +107,7 @@ export const GOLDEN_SPECS = {
 };
 
 export function getDemoAnalyzeFixture(req) {
-  const key = req.body?.preset || req.query?.preset || "keychain_pin";
+  const key = req.body?.preset || req.query?.preset || req.body?.fallbackPreset || "keychain_pin";
   const spec = GOLDEN_SPECS[key] || GOLDEN_SPECS.keychain_pin;
   const cost = calculateLandedCost(spec);
   return {
