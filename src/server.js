@@ -43,7 +43,7 @@ const SpecSchema = z.object({
     .string()
     .regex(/^#[0-9A-Fa-f]{6}$/)
     .default("#1E4D3B"),
-  finish: z.enum(["matte", "gloss", "kraft"]).default("matte"),
+  finish: z.enum(["matte", "gloss", "kraft", "powder_coat"]).default("matte"),
   region: z.enum(["sg_my", "sea", "china"]).default("sg_my"),
   rfqLanguage: z.enum(["en", "zh", "ms", "id"]).default("en"),
   plainEnglishSummary: z.string().default("Custom manufactured merch specification."),

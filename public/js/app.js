@@ -34,6 +34,10 @@ const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get("demo") === "1") el("demoToggle").checked = true;
 
 let threeCtx = null;
+let autoRotate = true;
+const MIN_CAM_DIST = 2.0;
+const MAX_CAM_DIST = 7.0;
+const DEFAULT_CAM_POS = [2.4, 1.9, 3.1];
 
 function isLightHex(hex) {
   const clean = String(hex || "").replace("#", "");
@@ -66,8 +70,8 @@ function inferShapeFromSpec(spec) {
 
 function buildThreeItemGroup(shape, spec, boxTexture) {
   const finish = spec?.finish || el("finishSelect")?.value || "matte";
-  const roughness = finish === "gloss" ? 0.18 : finish === "kraft" ? 0.92 : 0.62;
-  const metalness = finish === "gloss" ? 0.18 : 0.04;
+  const roughness = finish === "gloss" ? 0.16 : finish === "kraft" ? 0.92 : finish === "powder_coat" ? 0.78 : 0.62;
+  const metalness = finish === "gloss" ? 0.2 : finish === "powder_coat" ? 0.12 : 0.04;
   const wrapMat = new THREE.MeshStandardMaterial({ map: boxTexture, roughness, metalness });
   const group = new THREE.Group();
 
@@ -158,26 +162,81 @@ function ensureThree() {
   const itemGroup = buildThreeItemGroup(inferShapeFromSpec(state.spec), state.spec, boxTexture);
   scene.add(itemGroup);
 
-  let dragging = false;
+  const activePointers = new Map();
+  let prevPinchDist = null;
   let lastX = 0;
   let lastY = 0;
-  renderer.domElement.addEventListener("pointerdown", (e) => {
-    dragging = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
-  });
-  window.addEventListener("pointerup", () => {
-    dragging = false;
-  });
-  window.addEventListener("pointermove", (e) => {
-    if (!dragging || !threeCtx?.itemGroup) return;
-    threeCtx.itemGroup.rotation.y += (e.clientX - lastX) * 0.01;
-    threeCtx.itemGroup.rotation.x += (e.clientY - lastY) * 0.01;
-    lastX = e.clientX;
-    lastY = e.clientY;
+
+  function renderFrame() {
+    renderer.render(scene, camera);
+  }
+
+  function clampZoom(delta) {
+    const len = camera.position.length();
+    const next = Math.min(MAX_CAM_DIST, Math.max(MIN_CAM_DIST, len + delta));
+    camera.position.setLength(next);
+    camera.lookAt(0, 0, 0);
+    renderFrame();
+  }
+
+  function resetCameraView() {
+    camera.position.set(...DEFAULT_CAM_POS);
+    camera.lookAt(0, 0, 0);
+    if (threeCtx?.itemGroup) threeCtx.itemGroup.rotation.set(0, 0, 0);
+    renderFrame();
+  }
+
+  const dom = renderer.domElement;
+  dom.addEventListener("pointerdown", (e) => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { dom.setPointerCapture(e.pointerId); } catch {}
+    if (activePointers.size === 1) {
+      lastX = e.clientX;
+      lastY = e.clientY;
+    } else if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
   });
 
-  threeCtx = { mount, scene, camera, renderer, itemGroup, boxTexture };
+  function releasePointer(e) {
+    activePointers.delete(e.pointerId);
+    try { dom.releasePointerCapture(e.pointerId); } catch {}
+    if (activePointers.size < 2) prevPinchDist = null;
+    if (activePointers.size === 1) {
+      const [only] = activePointers.values();
+      lastX = only.x;
+      lastY = only.y;
+    }
+  }
+  dom.addEventListener("pointerup", releasePointer);
+  dom.addEventListener("pointercancel", releasePointer);
+
+  dom.addEventListener("pointermove", (e) => {
+    if (!activePointers.has(e.pointerId) || !threeCtx?.itemGroup) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (prevPinchDist !== null) clampZoom((prevPinchDist - dist) * 0.015);
+      prevPinchDist = dist;
+      return;
+    }
+    if (activePointers.size === 1) {
+      threeCtx.itemGroup.rotation.y += (e.clientX - lastX) * 0.012;
+      threeCtx.itemGroup.rotation.x += (e.clientY - lastY) * 0.012;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      renderFrame();
+    }
+  });
+
+  dom.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    clampZoom(e.deltaY * 0.003);
+  }, { passive: false });
+
+  threeCtx = { mount, scene, camera, renderer, itemGroup, boxTexture, clampZoom, resetCameraView, renderFrame };
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => resizeThree()).observe(mount);
   }
@@ -185,10 +244,10 @@ function ensureThree() {
 
   function animate() {
     requestAnimationFrame(animate);
-    if (!dragging && state.stage === "design" && threeCtx?.itemGroup) {
+    if (autoRotate && activePointers.size === 0 && state.stage === "design" && threeCtx?.itemGroup) {
       threeCtx.itemGroup.rotation.y += 0.004;
     }
-    renderer.render(scene, camera);
+    renderFrame();
   }
   animate();
 }
@@ -205,11 +264,17 @@ function drawPackagingCanvas() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.strokeStyle = frameColor;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+  ctx.lineWidth = 3;
+  ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+  ctx.save();
+  ctx.setLineDash([6, 4]);
+  ctx.strokeStyle = lightBg ? "rgba(220,38,38,0.55)" : "rgba(255,227,115,0.7)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(26, 26, canvas.width - 52, canvas.height - 52);
+  ctx.restore();
 
   const scaleMode = el("artScaleSelect")?.value || "standard";
-  const targetBox = scaleMode === "large" ? 250 : scaleMode === "compact" ? 130 : 190;
+  const targetBox = scaleMode === "large" ? 245 : scaleMode === "compact" ? 130 : 185;
 
   if (state.artImg) {
     const scale = Math.min(targetBox / state.artImg.width, targetBox / state.artImg.height);
@@ -224,15 +289,21 @@ function drawPackagingCanvas() {
   }
 
   ctx.fillStyle = inkColor;
-  ctx.font = "bold 12px sans-serif";
+  ctx.font = "bold 11px sans-serif";
   ctx.textAlign = "center";
+  const mat = state.cost?.materialSpec;
+  const finishLabel = mat?.finishLabel || (state.spec?.finish || "matte").toUpperCase();
+  const bleedLabel = mat ? `Bleed ${mat.bleedMm}mm` : "Safe Zone";
   ctx.fillText(
-    `${(state.spec?.finish || "matte").toUpperCase()} · ${state.cost?.packagingType || "Packaging"}`,
+    `${finishLabel} · ${bleedLabel}`,
     canvas.width / 2,
     canvas.height - 32
   );
 
-  if (threeCtx?.boxTexture) threeCtx.boxTexture.needsUpdate = true;
+  if (threeCtx?.boxTexture) {
+    threeCtx.boxTexture.needsUpdate = true;
+    threeCtx.renderFrame?.();
+  }
 }
 
 function detectDeviceLayout() {
@@ -344,6 +415,12 @@ function renderResult(data) {
     el("preflightList").appendChild(li);
   }
 
+  const matEl = el("materialSpecSummary");
+  if (matEl && data.cost.materialSpec) {
+    const m = data.cost.materialSpec;
+    matEl.textContent = `Material & Print Spec: ${m.substrate} | ${m.printMethod} | ${m.surfaceSpec} | Bleed ${m.bleedMm}mm / Safe ${m.safeZoneMm}mm`;
+    matEl.classList.remove("hidden");
+  }
   el("rfqBox").textContent = formatRfq(data.rfq);
   syncCreatorUi();
   mascot.update("design", `Styled ${data.spec.productName}`, data.spec.boxColorHex);
@@ -756,6 +833,25 @@ el("shapeSelect").addEventListener("change", () => {
 el("artScaleSelect").addEventListener("change", () => {
   playSfx("tap");
   drawPackagingCanvas();
+});
+el("autoRotateBtn")?.addEventListener("click", () => {
+  autoRotate = !autoRotate;
+  playSfx("tap");
+  el("autoRotateBtn").textContent = `Auto-Rotate: ${autoRotate ? "On" : "Off"}`;
+  el("autoRotateBtn").classList.toggle("bg-[#ffe373]", autoRotate);
+  el("autoRotateBtn").classList.toggle("bg-white", !autoRotate);
+});
+el("zoomInBtn")?.addEventListener("click", () => {
+  playSfx("tap");
+  threeCtx?.clampZoom(-0.45);
+});
+el("zoomOutBtn")?.addEventListener("click", () => {
+  playSfx("tap");
+  threeCtx?.clampZoom(0.45);
+});
+el("resetViewBtn")?.addEventListener("click", () => {
+  playSfx("tap");
+  threeCtx?.resetCameraView();
 });
 el("analyzeBtn").addEventListener("click", () => runAnalyze(null, "design"));
 

@@ -21,6 +21,13 @@ body {
   outline: 1px solid rgba(0, 0, 0, 0.1);
 }
 
+#threeMount,
+#threeMount canvas {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 p {
   text-wrap: pretty;
 }

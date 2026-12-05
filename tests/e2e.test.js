@@ -51,11 +51,17 @@ try {
   assert(canvasBox && canvasBox.width > 100 && canvasBox.height > 100, "Three.js canvas must render with non-zero dimensions");
 
   await page.locator("#qtySelect").selectOption("500");
+  await page.locator("#finishSelect").selectOption("powder_coat");
   await page.locator("#shapeSelect").selectOption("bottle");
+  await page.getByRole("button", { name: /Auto-Rotate: On/i }).click();
+  await page.getByRole("button", { name: /Auto-Rotate: Off/i }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
   await page.getByRole("button", { name: "Continue to Cost & Factory RFQ" }).click();
 
-  // Stage 3: Verify cost summary, MOQ table, and multi-language RFQ
+  // Stage 3: Verify cost summary, material/print spec, MOQ table, and multi-language RFQ
   await page.getByRole("heading", { name: "Sourcing Sheet & Landed Cost" }).waitFor({ state: "visible" });
+  await page.getByText(/Material & Print Spec:/i).waitFor({ state: "visible" });
+  await page.locator("#materialSpecSummary").getByText(/Textured powder coat/i).waitFor({ state: "visible" });
   const unitCost = await page.locator("#unitCostVal").textContent();
   assert(unitCost && unitCost.startsWith("S$"), `Expected S$ unit cost, got ${unitCost}`);
   assert.equal(await page.locator("#moqTableBody tr").count(), 4);
