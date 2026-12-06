@@ -1,22 +1,28 @@
-# Oracle
+# Oracle Studio (Merch Oracle)
 
-Oracle is an idea-to-factory workbench built for Cloud Run and the Gemini API.
+Oracle Studio is an idea-to-factory workbench built for indie creators and small merch brands.
 
-## What Oracle Does
+## What Oracle Studio Does
 
-1. Captures an artwork upload, product photo, or voice constraint from a Creator.
-2. Extracts a validated JSON Spec through the Cloud Run backend.
-3. Computes deterministic MOQ tiers, tooling amortization, and regional shipping (`SG/MY`, `SEA`, `China`).
-4. Renders a 2D dieline canvas, a touchscreen Three.js preview, and a shape-aware SVG Dieline.
-5. Generates a factory-ready RFQ with material specs, print rules, and supplier links.
+1. Captures a base product photo, transparent artwork, and plain-English voice or text goals.
+2. Extracts a validated JSON Spec through Gemini with optional OpenAI fallback.
+3. Renders an un-skewed Three.js 3D preview, physical finishes, multi-layer art controls, and an SVG dieline.
+4. Computes deterministic MOQ tiers (`100`, `300`, `500`, `1000`), tooling amortization, and regional shipping (`SG/MY`, `SEA`, `China`).
+5. Fetches live wholesale market leads and exports factory RFQs in English, Mandarin, Bahasa Melayu, or Bahasa Indonesia.
+
+## Project Deliverables
+
+- [Pitch Deck (PDF)](docs/Oracle-Studio-Pitch-Deck.pdf) — Eight-slide 16:9 presentation for the Prompt Builders track.
+- [Demo Video (MP4)](docs/Oracle-Studio-Demo.mp4) — Walkthrough video (`2:08`, `1920x1080`) with Gemini TTS voiceover.
+- [Pitch Script](docs/PITCH-SCRIPT.md) — Timed narration script aligned to the slides and live demo.
 
 ## Documentation
 
 - [Design Bible](docs/DESIGN-BIBLE.md) — Pop Studio tokens, typography, motion, onboarding, and responsive rules.
-- [Workflow Guide](docs/WORKFLOW.md) — Creator journey, branch rules, and Cloud Run deployment steps.
-- [UI/UX Reframe](docs/UX-REFRAME.md) — Three-stage Idea-First Workbench plan.
+- [Workflow Guide](docs/WORKFLOW.md) — Creator journey, branch rules, and deployment steps.
+- [UI/UX Reframe](docs/UX-REFRAME.md) — Three-stage Idea-First Workbench design.
 - [Architecture](docs/ARCHITECTURE.md) — Backend modules, safety guards, and canonical terms.
-- [Deployment Runbook](docs/DEPLOY-TROUBLESHOOTING.md) — Cloud Run IAM, Vercel config, and HTTPS tunnel setup.
+- [Deployment Runbook](docs/DEPLOY-TROUBLESHOOTING.md) — Cloud Run, Vercel, and Cloudflare Tunnel setup.
 
 ## Run Locally
 
@@ -29,7 +35,8 @@ npm run test:e2e
 npm start
 ```
 
-Open `http://localhost:8080` in a browser. When testing without an API key, append `?demo=1`.
+Open `http://localhost:8080` in a browser. Append `?demo=1` when testing without an API key.
 
-> [!NOTE]
-> The local directory remains `merch-oracle` to preserve active preview tunnels while all commits target the `oracle` branch.
+## Hosting on Cloudflare
+
+Oracle Studio runs as a Node.js Express server (`npm start` on port `8080`) to keep `GEMINI_API_KEY` and `OPENAI_API_KEY` private. Point a named Cloudflare Tunnel (`cloudflared`) or Cloudflare Container at `src/server.js` using the included [Dockerfile](Dockerfile).

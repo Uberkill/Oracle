@@ -369,6 +369,7 @@ app.post("/api/onboard-recommend", recommendGuard, async (req, res) => {
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        signal: AbortSignal.timeout(5000),
         body: JSON.stringify({
           contents: [
             {
