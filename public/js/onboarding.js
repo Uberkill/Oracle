@@ -265,8 +265,8 @@ export function createOnboarding({ el, storageKeys, state, syncCreatorUi, setSta
       el("decisionResultBox").textContent = `Recommended: ${
         state.builderMode === "pro" ? "Technical Builder" : "New to Making"
       } (${recommendedPreset}) — ${data.reason}`;
-    } catch (err) {
-      if (err?.name === "AbortError" || seq !== decisionSeq) return;
+    } catch {
+      if (seq !== decisionSeq) return;
       el("decisionResultBox").textContent = "Recommended: Guided Mode (keychain_pin).";
     } finally {
       clearTimeout(timeoutId);

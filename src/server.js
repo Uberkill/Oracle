@@ -23,6 +23,15 @@ function loadLocalEnv() {
 
 loadLocalEnv();
 
+function clampedNum(min, max, fallback, integer = false) {
+  return z.preprocess((val) => {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return fallback;
+    const bounded = Math.min(max, Math.max(min, num));
+    return integer ? Math.round(bounded) : bounded;
+  }, z.number().min(min).max(max)).default(fallback);
+}
+
 const SpecSchema = z.object({
   productName: z.string().min(1).max(120).default("Custom Creator Merch"),
   detectedObject: z.string().min(1).max(80).default("Custom Merchandise"),
@@ -32,12 +41,12 @@ const SpecSchema = z.object({
   manufacturingProcess: z.string().default("Standard UV print and cut"),
   dimensionsMm: z
     .object({
-      w: z.number().min(10).max(1000).default(60),
-      h: z.number().min(10).max(1000).default(60),
-      d: z.number().min(1).max(500).default(10),
+      w: clampedNum(10, 1000, 60),
+      h: clampedNum(10, 1000, 60),
+      d: clampedNum(1, 500, 10),
     })
     .default({ w: 60, h: 60, d: 10 }),
-  quantity: z.number().int().min(10).max(100000).default(300),
+  quantity: clampedNum(10, 100000, 300, true),
   targetUnitBudgetSgd: z.number().min(0.1).max(1000).nullable().optional(),
   boxColorHex: z
     .string()
@@ -51,8 +60,14 @@ const SpecSchema = z.object({
 });
 
 const app = express();
-// Cloud Run terminates TLS at the load balancer; trust proxy so req.ip uses X-Forwarded-For.
+// Cloud Run / Cloudflare terminates TLS; trust proxy so req.ip uses forwarded client IP.
 app.set("trust proxy", 1);
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
+});
 app.use(express.json({ limit: "10mb" }));
 app.use(express.static("public", { maxAge: 0 }));
 
@@ -521,14 +536,23 @@ app.post("/api/market-leads", async (req, res) => {
         const citations = [];
         for (const c of chunks) {
           const uri = c?.web?.uri;
-          if (!uri || seen.has(uri)) continue;
+          if (!uri || !/^https?:\/\//i.test(uri) || seen.has(uri)) continue;
           seen.add(uri);
-          citations.push({ title: c?.web?.title || "Source", url: uri });
+          citations.push({ title: String(c?.web?.title || "Source").slice(0, 120), url: uri });
           if (citations.length >= 4) break;
         }
         const fallback = buildDirectoryLeadsFallback(input, estimate);
         const min = Number(parsedMarket.minSgd);
         const max = Number(parsedMarket.maxSgd);
+        const safeLeads = Array.isArray(parsedMarket.leads) && parsedMarket.leads.length
+          ? parsedMarket.leads.slice(0, 5).map((l) => ({
+              name: String(l?.name || "Supplier Lead").slice(0, 120),
+              region: String(l?.region || "SEA/CN").slice(0, 60),
+              moq: String(l?.moq || "100+").slice(0, 40),
+              estUnitSgd: String(l?.estUnitSgd || "Quote").slice(0, 40),
+              url: typeof l?.url === "string" && /^https:\/\//i.test(l.url) ? l.url : "https://www.alibaba.com/",
+            }))
+          : fallback.leads;
         return res.json({
           source: "gemini_search",
           updatedAt: new Date().toISOString(),
@@ -538,13 +562,23 @@ app.post("/api/market-leads", async (req, res) => {
             note: typeof parsedMarket.note === "string" && parsedMarket.note ? parsedMarket.note : "Grounded via Google Search",
           },
           citations,
-          leads: Array.isArray(parsedMarket.leads) && parsedMarket.leads.length ? parsedMarket.leads.slice(0, 5) : fallback.leads,
+          leads: safeLeads,
         });
       }
     } catch {}
   }
 
   return res.json(buildDirectoryLeadsFallback(input, estimate));
+});
+
+app.use((err, _req, res, next) => {
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({ error: "Upload exceeds 10 MB limit. Resize or compress images first." });
+  }
+  if (err?.type === "entity.parse.failed" || err instanceof SyntaxError) {
+    return res.status(400).json({ error: "Malformed JSON request body." });
+  }
+  return next(err);
 });
 
 const port = Number(process.env.PORT) || 8080;

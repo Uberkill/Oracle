@@ -179,7 +179,37 @@ try {
     else process.env.GEMINI_API_KEY = prevKey;
   }
 
-  console.log("e2e.test.js passed (desktop 3-stage, mobile 390x844, client/server 503 fault injection)");
+  // 4. Arbitrary Custom Product ("Build Anything" generic clamping + JSON 413 + security headers)
+  const costRes = await fetch(`${baseUrl}/api/cost`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      productName: "<script>alert(1)</script>Custom Acrylic Standee",
+      category: "generic",
+      dimensionsMm: { w: -5, h: 2500, d: 0 },
+      quantity: 999999,
+      region: "sea",
+    }),
+  });
+  assert.equal(costRes.status, 200);
+  assert.equal(costRes.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(costRes.headers.get("x-frame-options"), "DENY");
+  const costData = await costRes.json();
+  assert.equal(costData.spec.dimensionsMm.w, 10);
+  assert.equal(costData.spec.dimensionsMm.h, 1000);
+  assert.equal(costData.spec.dimensionsMm.d, 1);
+  assert.equal(costData.spec.quantity, 100000);
+
+  const bigRes = await fetch(`${baseUrl}/api/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ constraints: "x".repeat(11 * 1024 * 1024) }),
+  });
+  assert.equal(bigRes.status, 413);
+  const bigJson = await bigRes.json();
+  assert.match(String(bigJson.error || ""), /10 MB/i);
+
+  console.log("e2e.test.js passed (desktop 3-stage, mobile 390x844, 503 fault injection, arbitrary/413 guards)");
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

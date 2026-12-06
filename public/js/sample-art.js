@@ -258,7 +258,12 @@ function escapeXml(value) {
 }
 
 export function buildDielineSvg(shape, spec, creatorName) {
-  const d = spec?.dimensionsMm || { w: 60, h: 60, d: 20 };
+  const rawD = spec?.dimensionsMm || {};
+  const d = {
+    w: Number.isFinite(Number(rawD.w)) ? Math.max(10, Math.min(1000, Math.round(Number(rawD.w)))) : 60,
+    h: Number.isFinite(Number(rawD.h)) ? Math.max(10, Math.min(1000, Math.round(Number(rawD.h)))) : 60,
+    d: Number.isFinite(Number(rawD.d)) ? Math.max(1, Math.min(500, Math.round(Number(rawD.d)))) : 20,
+  };
   const prefix = creatorName?.trim() ? `${escapeXml(creatorName.trim())} — ` : "";
   const title = escapeXml(spec?.productName || "Oracle Merch");
 
