@@ -193,7 +193,7 @@ try {
   });
   assert.equal(costRes.status, 200);
   assert.equal(costRes.headers.get("x-content-type-options"), "nosniff");
-  assert.equal(costRes.headers.get("x-frame-options"), "DENY");
+  assert.match(String(costRes.headers.get("content-security-policy") || ""), /nigeltan\.pages\.dev/);
   const costData = await costRes.json();
   assert.equal(costData.spec.dimensionsMm.w, 10);
   assert.equal(costData.spec.dimensionsMm.h, 1000);

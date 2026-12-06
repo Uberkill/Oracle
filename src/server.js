@@ -64,7 +64,7 @@ const app = express();
 app.set("trust proxy", 1);
 app.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Content-Security-Policy", "frame-ancestors 'self' https://nigeltan.pages.dev https://*.pages.dev http://localhost:* http://127.0.0.1:*");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   next();
 });
